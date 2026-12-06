@@ -1,0 +1,101 @@
+<!--
+  Dashboard definition. Compiled into the page at build time (dashboard-html.js):
+  mistakes fail `npm run build` with a line number, and `npm run dev` reloads on save.
+
+  <dashboard>   title, language ("en" | "fi"), server (HA URL; HA_URL in .env.local overrides),
+                columns (default column count; default: as many ~220 px columns as fit),
+                theme: dark (default) | light | black | <custom name> | auto | sun
+                  auto = follow the device's light/dark setting, sun = light while sun.sun is
+                  above the horizon. Both use light-theme="…" / dark-theme="…" (default light/dark).
+                Each device can override the theme in ⚙ settings.
+  <theme>       custom theme: <theme name="ocean" base="black" accent="#38bdf8" … />
+                Variables: bg, bg-glow, card, card-border, shadow, radius, text, muted, faint,
+                control, control-active, track, badge, accent(-soft), light(-soft), heat(-soft),
+                cover(-soft), media(-soft), alert(-soft), ok, err, warn (see src/themes.js).
+  <view>        title, icon, path (#part of the URL), columns,
+                type="auto" (every entity + search; optional domains="light, switch")
+                The tab bar is hidden when there is only one view. Widgets may also sit
+                directly inside <dashboard> for a single-view dashboard.
+                subview: no tab; opened from a <link>, shows a back button instead. The back
+                button returns to the view you came from (back="path" fixes it).
+
+  Every widget accepts: name, icon, width (columns, 1–12), height (rows of ~96 px, 1–12),
+  except <heading> (text only) and <row>/<column> (width and height only).
+
+  icon="mdi:lightbulb-group" uses Material Design Icons (https://pictogrammers.com/library/mdi/);
+  unknown names fail the build. An emoji works too. Without an icon, an entity shows the icon set
+  in Home Assistant, else a default for its domain, device class and state.
+  Custom tags may be self-closing: <light entity="light.kitchen" />
+
+  <light entity>       on/off + brightness (slider="false" hides it)
+  <toggle entity>      switch, fan, input_boolean, automation…
+  <sensor entity>      big value (digits="1")
+  <button entity>Text</button>   script/scene/button; or service="domain.service" + data-*
+  <cover entity> <lock entity> <climate entity step="1"> <media entity> <weather entity>
+                <sun entity="sun.sun">  big sun/moon icon, state and next sunrise/sunset
+  <weather entity forecast="daily">   also a forecast row (daily | hourly | twice_daily | auto)
+  <forecast entity="weather.home">    forecast card: forecast="daily" (default auto), count="5"
+                Forecasts need a weather.* entity (not e.g. sensor.openweathermap_weather).
+                Items that do not fit the card's width are left out.
+  <link to="path">     card that opens a view (title/icon default to the view's);
+                       entity="…" also shows that entity's state, href="https://…" opens a URL
+  <entity entity>      state only, no controls
+  <entities title>     list card: <item entity="…" name="…" icon="…" /> children
+  <action service="light.turn_off" data-entity_id="all">All off</action>
+                       data-* attributes become service data (data='{"json": 1}' also works)
+  <heading>Text</heading>        full-width section heading
+  <clock seconds date="false" />
+  <row> / <column>     stack widgets side by side / on top of each other in one grid area.
+                       Children's width (in a row) or height (in a column) sets their share.
+  <card digits="1">    free-form HTML. {{ sensor.x }} shows the live state,
+                       {{ sensor.x.attribute }} an attribute. Classes: big, muted.
+-->
+<dashboard title="Home" language="en" theme="dark" server="http://homeassistant.local:8123">
+
+  <view title="Home" icon="mdi:home" path="home">
+    <clock width="2" height="2" />
+    <weather entity="weather.home" width="2" forecast="daily" />
+
+    <heading>House</heading>
+    <lock entity="lock.front_door" />
+    <sensor entity="sensor.outdoor_temperature" name="Outside" digits="1" />
+    <sensor entity="sensor.living_room_temperature" name="Inside" digits="1" />
+    <entity entity="binary_sensor.someone_home" />
+
+    <heading>Rooms</heading>
+    <link to="living-room" entity="climate.living_room" />
+    <link to="kitchen" entity="light.kitchen" />
+    <link to="energy" icon="mdi:lightning-bolt" />
+
+    <heading>Scenes</heading>
+    <button entity="scene.morning">Morning</button>
+    <button entity="scene.evening">Evening</button>
+    <action service="light.turn_off" data-entity_id="all" icon="mdi:lightbulb-off">All off</action>
+  </view>
+
+  <view title="Living room" icon="mdi:sofa" path="living-room" subview>
+    <light entity="light.living_room" width="2" />
+    <light entity="light.floor_lamp" />
+    <climate entity="climate.living_room" width="2" height="2" />
+    <media entity="media_player.living_room_tv" width="2" />
+    <cover entity="cover.living_room_blinds" />
+  </view>
+
+  <view title="Kitchen" icon="mdi:silverware-fork-knife" path="kitchen" subview>
+    <light entity="light.kitchen" width="2" />
+    <toggle entity="switch.coffee_maker" />
+    <sensor entity="sensor.fridge_temperature" name="Fridge" digits="1" />
+  </view>
+
+  <view title="Energy" icon="mdi:lightning-bolt" path="energy" subview>
+    <sensor entity="sensor.electricity_price" name="Price" digits="2" />
+    <sensor entity="sensor.grid_power" name="Grid power" />
+    <card width="2">
+      <div class="muted">Energy today</div>
+      <div class="big">{{ sensor.energy_today }} kWh</div>
+    </card>
+  </view>
+
+  <view title="Lights" icon="mdi:lightbulb-group" type="auto" domains="light" path="lights" />
+  <view title="All" icon="mdi:view-list" type="auto" path="all" />
+</dashboard>

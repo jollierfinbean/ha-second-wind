@@ -58,12 +58,14 @@ With [just](https://github.com/casey/just) installed, the common commands have s
 | `just build hallway.html dist-hallway` | Builds another dashboard file into another folder. |
 | `just lint` | Flags browser APIs and CSS that old browsers don't support. |
 | `just typecheck` | Type-checks the TypeScript. |
-| `just check` | Type-checks, builds and checks that the old-browser bundle is plain ES5. GitHub Actions runs the same check. |
+| `just test` | Unit tests (see [Tests](#tests)). |
+| `just e2e` | Browser tests against a fake Home Assistant. |
+| `just check` | Type-checks, runs the unit tests, builds, and checks that the old-browser bundle is plain ES5 and within its size budget. GitHub Actions runs the same check. |
 | `just preview` | Builds and serves `dist/`. Use this to test on old devices. |
 | `just deploy [target]` | Builds and copies to Home Assistant (see [Deployment](#deployment)). |
 | `just clean` | Removes the build output. |
 
-Without just, use `npm run dev`, `npm run build`, `npm run lint`, `npm run typecheck`, `npm run check` and `npm run preview`.
+Without just, use `npm run dev`, `npm run build`, `npm run lint`, `npm run typecheck`, `npm test`, `npm run test:e2e`, `npm run check` and `npm run preview`.
 
 ## Writing a dashboard
 
@@ -367,9 +369,31 @@ browser:  src/main.ts ── src/ha.ts (WebSocket) ── src/widgets/ (render, 
    gets the type's own config (`Cfg<"name">`) and returns `{ el, entities, update(changedId), destroy? }`.
    `entityWidget(cfg, ctx, setup)` handles the header, icon, name and state for you.
 5. Add any UI text to both languages in `src/i18n.ts`.
+6. Add it to `tests/e2e/dashboard.html` (with a state in `tests/e2e/states.ts`) and test it in
+   `tests/e2e/widgets.spec.ts`.
 
 The tag name is the type name. `just typecheck` tells you what is still missing: a type without
 options, a factory or an attribute list does not compile.
+
+### Tests
+
+- **Unit tests** (`tests/unit`, Vitest, under a second): the dashboard compiler (the example
+  dashboard's output as a snapshot, and the error message for each kind of mistake), state and
+  date formatting, view navigation, and the translations. After an intended change to
+  `dashboard.html` or the compiler, update the snapshot with `just test -u`.
+- **Browser tests** (`tests/e2e`, Playwright): `tests/e2e/dashboard.html` in Chromium against a
+  fake Home Assistant (`tests/e2e/mock-ha.ts`), which every test starts fresh. They cover the
+  widgets and service calls, state updates, tabs, subviews and back buttons, the login and
+  settings panel, themes, an unreachable server, and reconnecting. Each test runs twice: on the
+  modern bundle and on the old-browser bundle. Run `npx playwright install chromium` once first.
+- **Size budget:** `scripts/check-size.ts` fails the build if the JavaScript or CSS grows past its
+  budget. The old-browser bundle has the tightest one, because the iPad 2 parses slowly.
+
+`npm install` also enables a pre-commit hook (`.githooks/pre-commit`) that runs lint, the type
+check and the unit tests. Dependabot opens weekly pull requests for dependency updates.
+
+The tests run in a modern Chromium, so they can't catch everything iOS 9 lacks. Check bigger
+changes on a real old device with `just preview`.
 
 ### Old-browser rules
 

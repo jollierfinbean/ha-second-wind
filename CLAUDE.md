@@ -13,13 +13,21 @@ just setup          # npm install + create .env.local from .env.example
 just dev            # vite dev server (--host, port 5173)
 just build          # dashboard.html → dist/   (just build tablet.html dist-tablet)
 just lint           # eslint (eslint-plugin-compat + banned DOM methods) + stylelint (unsupported CSS)
-just typecheck      # tsc -b: both TypeScript projects
-just check          # typecheck + build + scripts/check-es5.ts (what GitHub Actions runs, after lint)
+just typecheck      # tsc -b: app, build-time and test projects
+just test           # vitest (tests/unit); `just test -u` updates snapshots
+just e2e            # playwright (tests/e2e): built test dashboard vs. a fake HA, modern + legacy bundle
+just check          # typecheck + unit tests + build + check-es5 + check-size (what CI runs, after lint)
 just preview        # build, then serve dist/ on port 4173 (--host, for testing on real devices)
 just deploy [dest]  # build + rsync dist/ to HA_DEPLOY or a given path/user@host:path
 ```
 
-There are no tests. To check a change, run `just lint` and `just check` (CI runs both). Type errors and errors in `dashboard.html` (unknown tags or attributes, bad entity IDs, missing link targets) fail it; dashboard errors come with a line number. Then load the page.
+To check a change, run `just lint`, `just check` and `just e2e` (CI runs all three; a pre-commit hook runs lint, typecheck and unit tests). Type errors and errors in `dashboard.html` (unknown tags or attributes, bad entity IDs, missing link targets) fail the build; dashboard errors come with a line number.
+
+**Tests:**
+- `tests/unit` (Vitest, `vitest.config.ts`): `build/compile.ts` (snapshot of `dashboard.html`'s config; one case per error message, with its line number), `src/format.ts`, `src/navigation.ts`, `src/i18n.ts`. DOM-using files start with `// @vitest-environment happy-dom`. `virtual:dashboard` is stubbed with the default config, so tests never read `.env.local`.
+- `tests/e2e` (Playwright, `playwright.config.ts`): builds `tests/e2e/dashboard.html` into `dist-e2e/` with `HA_URL`/`HA_TOKEN` pinned (never the real server) and serves it. Each test gets its own fake HA (`mock-ha.ts`, states in `states.ts`) and points the page at it through localStorage (`openDashboard()` in `fixtures.ts`). The `legacy` project rewrites index.html so the nomodule (ES5/SystemJS) bundle runs. Any console error fails a test unless it calls `allowErrors()`.
+- New widget or behaviour: add the widget to `tests/e2e/dashboard.html` (and its state to `states.ts`) and a test; new build error: a case in `tests/unit/compile.test.ts`.
+- `scripts/check-size.ts` holds the bundle size budgets.
 
 Settings come from `.env.local`, which git ignores:
 - `HA_TOKEN` is embedded in the bundle.
@@ -79,7 +87,7 @@ browser: src/main.ts → src/ha.ts (WebSocket) → src/widgets/ / src/views/brow
 
 ## TypeScript
 
-- Two projects: `tsconfig.app.json` (browser code in `src/`, DOM types, no Node) and `tsconfig.node.json` (`vite.config.ts`, `build/`, `scripts/`, Node types, no DOM). The build-time project also checks the pure `src/` modules it imports (`types`, `themes`, `widget-types`, `icon-defaults`, `icon-shards`), so those must not use the DOM.
+- Three projects: `tsconfig.app.json` (browser code in `src/`, DOM types, no Node), `tsconfig.node.json` (`vite.config.ts`, `build/`, `scripts/`, Node types, no DOM) and `tsconfig.test.json` (`tests/` and the test configs, both). The build-time project also checks the pure `src/` modules it imports (`types`, `themes`, `widget-types`, `icon-defaults`, `icon-shards`), so those must not use the DOM.
 - Strict mode plus `noUncheckedIndexedAccess`, `exactOptionalPropertyTypes` and `noImplicitReturns`. Indexing gives `T | undefined`: check the value, or use `each()` from `src/dom.ts` for NodeLists. ESLint also runs typescript-eslint's type-checked rules (no floating promises, no unsafe `any`).
 - Shared shapes live in `src/types.ts`: `DashboardConfig`, `ViewConfig`, `Views` (non-empty), `HassEntity`, and `RawNode` (parser output, `unknown` values that `build/normalize.ts` validates).
   - `WidgetOptions` maps each widget type to its options; `WidgetConfig` is the discriminated union over `type`, and `WidgetConfigOf<K>` (`Cfg<K>` in widgets) one member. `FACTORIES` is typed `{ [K in WidgetType]: Factory<K> }`, so each factory gets exactly its own config.

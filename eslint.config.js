@@ -14,6 +14,12 @@ export default defineConfig(
   { ignores: ["dist/", "dist-*/", "node_modules/"] },
   js.configs.recommended,
   tseslint.configs.recommended,
+  // Rules that use type information: floating promises, unsafe `any`, "[object Object]" strings.
+  {
+    files: ["**/*.ts"],
+    extends: [tseslint.configs.recommendedTypeCheckedOnly],
+    languageOptions: { parserOptions: { projectService: true, tsconfigRootDir: import.meta.dirname } },
+  },
   {
     rules: {
       // catch (e) {} is fine: ES5 needs the binding anyway.

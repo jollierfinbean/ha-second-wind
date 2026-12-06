@@ -29,9 +29,15 @@ function oneOf<T extends string>(list: readonly T[], v: unknown): v is T {
   return typeof v === "string" && (list as readonly string[]).indexOf(v) !== -1;
 }
 
+/** An attribute value as text. The parser only produces strings, numbers and booleans; anything
+ * else (only possible in a hand-made config) is shown as JSON rather than "[object Object]". */
+function str(v: unknown): string {
+  return typeof v === "string" ? v : typeof v === "number" || typeof v === "boolean" ? String(v) : JSON.stringify(v);
+}
+
 /** A text attribute: absent → undefined, anything else as a string. */
 function text(v: unknown): string | undefined {
-  return v == null ? undefined : String(v);
+  return v == null ? undefined : str(v);
 }
 
 function span(v: unknown, where: string, field: string): number {
@@ -62,9 +68,9 @@ export function normalize(raw: RawNode): DashboardConfig {
   if (!Array.isArray(rawViews) || !rawViews.length) fail("<dashboard>", "has no views or widgets");
 
   var language = raw.language || "en";
-  if (!oneOf(LANGUAGES, language)) fail("<dashboard>", 'language must be one of ' + LANGUAGES.join(", ") + ', not "' + String(language) + '"');
-  if (raw.server != null && !/^(https?|wss?):\/\/[^\s/]/i.test(String(raw.server))) {
-    fail("<dashboard>", 'server must be a URL starting with https:// or http://, not "' + String(raw.server) + '"');
+  if (!oneOf(LANGUAGES, language)) fail("<dashboard>", 'language must be one of ' + LANGUAGES.join(", ") + ', not "' + str(language) + '"');
+  if (raw.server != null && !/^(https?|wss?):\/\/[^\s/]/i.test(str(raw.server))) {
+    fail("<dashboard>", 'server must be a URL starting with https:// or http://, not "' + str(raw.server) + '"');
   }
 
   var themes = normalizeThemes(raw.themes || []);
@@ -81,39 +87,39 @@ export function normalize(raw: RawNode): DashboardConfig {
   var paths: Record<string, true> = {}; // view paths seen so far
 
   return resolveLinks({
-    title: raw.title ? String(raw.title) : "Home Assistant",
+    title: raw.title ? str(raw.title) : "Home Assistant",
     language: language,
     theme: theme,
     lightTheme: lightTheme,
     darkTheme: darkTheme,
     themes: themes,
-    server: raw.server ? String(raw.server) : null,
+    server: raw.server ? str(raw.server) : null,
     columns: raw.columns != null ? span(raw.columns, "<dashboard>", "columns") : null,
     views: atLeastOne(rawViews.map(function (v: unknown, i: number): ViewConfig {
       var where = lineOr(v, "views[" + i + "]");
       if (!isObject(v)) fail(where, "must be an object");
       var type = v.type || "widgets";
-      if (!oneOf(VIEW_TYPES, type)) fail(where, "unknown view type '" + String(type) + "' (use " + VIEW_TYPES.join(" or ") + ")");
+      if (!oneOf(VIEW_TYPES, type)) fail(where, "unknown view type '" + str(type) + "' (use " + VIEW_TYPES.join(" or ") + ")");
       var domains = v.domains;
       if (domains != null && !(Array.isArray(domains) && domains.every(function (d) { return typeof d === "string"; }))) {
         fail(where, "'domains' must be a list");
       }
       if (domains != null && type !== "auto") fail(where, "'domains' only works with type=\"auto\"");
       if (type === "auto" && v.widgets) fail(where, "an 'auto' view cannot have widgets");
-      var path = String(v.path != null ? v.path : i);
+      var path = str(v.path != null ? v.path : i);
       // The URL #path picks the view, so a second view with the same path could never be opened.
       if (Object.prototype.hasOwnProperty.call(paths, path)) fail(where, 'view path "' + path + '" is already used by another view');
       paths[path] = true;
       var view: ViewConfig = {
-        title: v.title ? String(v.title) : "View " + (i + 1),
-        icon: v.icon ? String(v.icon) : "",
+        title: v.title ? str(v.title) : "View " + (i + 1),
+        icon: v.icon ? str(v.icon) : "",
         path: path,
         type: type,
         columns: v.columns != null ? span(v.columns, where, "columns") : null,
         domains: domains || null,
         // A subview has no tab: it is opened from a <link> and shows a back button instead.
         subview: !!v.subview,
-        back: v.back != null ? String(v.back) : null,
+        back: v.back != null ? str(v.back) : null,
         backlinks: [], // filled by resolveLinks()
         widgets: type === "widgets" ? normalizeWidgets(v.widgets || [], where) : [],
       };
@@ -173,12 +179,12 @@ function normalizeThemes(list: unknown): Record<string, CustomTheme> {
     if (isBuiltinTheme(name) || isThemeMode(name)) fail(where, 'theme name "' + name + '" is reserved');
     if (Object.prototype.hasOwnProperty.call(out, name)) fail(where, 'theme "' + name + '" is defined twice');
     var base = th.base || "dark";
-    if (typeof base !== "string" || !isBuiltinTheme(base)) fail(where, 'base must be dark, light or black, not "' + String(base) + '"');
+    if (typeof base !== "string" || !isBuiltinTheme(base)) fail(where, 'base must be dark, light or black, not "' + str(base) + '"');
     var vars: ThemeVars = {};
     for (var k in th) {
       if (k === "name" || k === "base" || k === "__line") continue;
       if (!isThemeVar(k)) fail(where, '<theme> has no variable "' + k + '". Allowed: ' + THEME_VARS.join(", "));
-      var v = String(th[k]);
+      var v = str(th[k]);
       // Values end up in style.setProperty(); keep them to plain CSS value characters.
       if (!/^[#a-zA-Z0-9(),.%\s/+-]+$/.test(v)) fail(where, k + '="' + v + '" is not a valid CSS value');
       vars[k] = v;
@@ -203,7 +209,7 @@ function normalizeWidget(w: unknown, where: string): WidgetConfig {
   var entity = w.entity != null ? entityId(w.entity, where) : undefined;
   var type = w.type || (entity ? widgetTypeFor(entity) : null);
   if (!type) fail(where, "needs a 'type' or an 'entity'");
-  if (typeof type !== "string" || !isWidgetType(type)) fail(where, "unknown widget type '" + String(type) + "'. Known types: " + WIDGET_TYPES.join(", "));
+  if (typeof type !== "string" || !isWidgetType(type)) fail(where, "unknown widget type '" + str(type) + "'. Known types: " + WIDGET_TYPES.join(", "));
   if (isEntityType(type) && !entity) fail(where, "'" + type + "' needs an 'entity'");
 
   // The attributes are allowlisted per tag and typed (numbers, booleans) by dashboard-html.ts,
@@ -286,10 +292,10 @@ function normalizeWidget(w: unknown, where: string): WidgetConfig {
   if (type === "action" && !w.service) fail(where, "'action' needs a 'service'");
   if (type === "link") {
     if ((w.to == null) === (w.href == null)) fail(where, '<link> needs either to="view path" or href="https://…"');
-    if (w.href != null && !/^(https?:\/\/|\/|#)/i.test(String(w.href))) fail(where, 'href must start with http://, https://, / or #');
-    if (w.to != null) out.to = String(w.to);
+    if (w.href != null && !/^(https?:\/\/|\/|#)/i.test(str(w.href))) fail(where, 'href must start with http://, https://, / or #');
+    if (w.to != null) out.to = str(w.to);
   }
-  if (w.service != null && !/^[a-z0-9_]+\.[a-z0-9_]+$/.test(String(w.service))) fail(where, "'service' must look like domain.service");
+  if (w.service != null && !/^[a-z0-9_]+\.[a-z0-9_]+$/.test(str(w.service))) fail(where, "'service' must look like domain.service");
   return done();
 }
 

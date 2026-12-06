@@ -45,13 +45,17 @@ function load(name: string, done: () => void) {
   }
   pending[n] = [resolve];
   getText("mdi/" + n + ".json")
-    .then(function (text) { shards[n] = JSON.parse(text); }, function () { shards[n] = {}; })
+    .then(function (text) {
+      var parsed: unknown = JSON.parse(text);
+      shards[n] = parsed && typeof parsed === "object" ? (parsed as Record<string, unknown>) : {};
+    }, function () { shards[n] = {}; })
     .then(null, function () { shards[n] = {}; }) // invalid JSON
     .then(function () {
       var cbs = pending[n] || [];
       delete pending[n];
       cbs.forEach(function (cb) { cb(); });
-    });
+    })
+    .then(null, function (e: unknown) { console.error(e); });
 }
 
 function svg(path: string): SVGSVGElement {

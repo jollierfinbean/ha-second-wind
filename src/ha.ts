@@ -234,7 +234,7 @@ export class HAConnection {
     var opened = false;
     ws.onopen = () => { opened = true; };
     // The protocol is Home Assistant's; its messages are trusted to have these shapes.
-    ws.onmessage = (ev) => this.handle(JSON.parse(ev.data) as IncomingMessage);
+    ws.onmessage = (ev) => this.handle(JSON.parse(String(ev.data)) as IncomingMessage);
     ws.onerror = () => {}; // always followed by onclose, which reports it
     ws.onclose = () => this.closedSocket(ws, opened);
   }

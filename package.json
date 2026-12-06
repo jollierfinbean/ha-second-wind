@@ -15,7 +15,7 @@
     "typecheck": "tsc -b",
     "test": "vitest run",
     "test:e2e": "playwright test",
-    "check": "tsc -b && vitest run && vite build && node scripts/check-es5.ts"
+    "check": "tsc -b && vitest run && vite build && node scripts/check-es5.ts && node scripts/check-size.ts"
   },
   "browserslist": [
     "iOS >= 9",

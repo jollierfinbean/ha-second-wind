@@ -15,6 +15,7 @@
     "typecheck": "tsc -b",
     "test": "vitest run",
     "test:e2e": "playwright test",
+    "site": "node scripts/build-site.ts",
     "check": "tsc -b && vitest run && vite build && node scripts/check-es5.ts && node scripts/check-size.ts",
     "prepare": "git config core.hooksPath .githooks || true"
   },

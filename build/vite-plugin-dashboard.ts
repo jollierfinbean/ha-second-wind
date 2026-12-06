@@ -15,6 +15,10 @@
 // another file, e.g. one per device:
 //   HA_DASHBOARD=tablet.html npm run build -- --outDir dist-tablet
 //
+// HA_DEMO=1 builds the demo: src/socket.ts is swapped for src/demo/socket.ts, a Home Assistant
+// simulated in the page, and the page connects to it without a URL or token. HA_URL and HA_TOKEN
+// are ignored. scripts/build-site.ts builds the example dashboards this way for GitHub Pages.
+//
 // Errors fail the build (and show the error overlay in dev).
 import fs from "node:fs";
 import path from "node:path";
@@ -51,6 +55,10 @@ if (missingDefaults.length) throw new Error("src/icon-defaults.ts uses unknown M
 const VIRTUAL_ID = "virtual:dashboard";
 const RESOLVED_ID = "\0" + VIRTUAL_ID;
 const DEFAULT_FILE = "dashboard.html";
+const SOCKET_FILE = path.resolve(import.meta.dirname, "../src/socket.ts");
+const DEMO_SOCKET_FILE = path.resolve(import.meta.dirname, "../src/demo/socket.ts");
+/** What the demo page shows as its server; the demo socket ignores it. */
+const DEMO_SERVER = "https://demo.invalid";
 
 export default function dashboardPlugin(): Plugin {
   // Set in configResolved, which runs before every other hook.
@@ -59,6 +67,7 @@ export default function dashboardPlugin(): Plugin {
   let logger: Logger;
   let isBuild = false;
   let outDir = "";
+  let demo = false;
 
   function resolveFile() {
     return path.resolve(root, env.HA_DASHBOARD || DEFAULT_FILE);
@@ -78,6 +87,7 @@ export default function dashboardPlugin(): Plugin {
       logger = config.logger;
       isBuild = config.command === "build";
       outDir = path.resolve(config.root, config.build.outDir);
+      demo = !!env.HA_DEMO && env.HA_DEMO !== "0";
     },
 
     resolveId(id) {
@@ -85,6 +95,8 @@ export default function dashboardPlugin(): Plugin {
     },
 
     load(id) {
+      // The demo swaps the real WebSocket for the simulated Home Assistant.
+      if (demo && id === SOCKET_FILE) return "export { openSocket } from " + JSON.stringify(DEMO_SOCKET_FILE) + ";";
       if (id !== RESOLVED_ID) return;
       const file = resolveFile();
       let config: DashboardConfig;
@@ -97,8 +109,8 @@ export default function dashboardPlugin(): Plugin {
         config = defaultConfig();
       }
 
-      const token = env.HA_TOKEN || null;
-      if (token && isBuild) {
+      const token = demo ? "demo" : env.HA_TOKEN || null;
+      if (token && isBuild && !demo) {
         logger.warn("[ha-dashboard] HA_TOKEN is embedded in the build. Anyone who can load the page can read it.");
       }
       const icons: IconPaths = {};
@@ -106,7 +118,7 @@ export default function dashboardPlugin(): Plugin {
         const svgPath = iconPath(name);
         if (svgPath) icons[name] = svgPath;
       }
-      const bundle: DashboardBundle = { config, server: env.HA_URL || config.server || null, token, icons };
+      const bundle: DashboardBundle = { config, server: demo ? DEMO_SERVER : env.HA_URL || config.server || null, token, icons };
       return "export default " + JSON.stringify(bundle) + ";";
     },
 

@@ -1,0 +1,33 @@
+<!--
+  A summer cottage in Finnish (language="fi"): the theme follows the sun (theme="sun"), a
+  subview for the sauna and a forecast card. Shown on the project's GitHub Pages site against a
+  simulated Home Assistant (scripts/build-site.ts).
+-->
+<dashboard title="Mökki" language="fi" theme="sun">
+
+  <view title="Mökki" icon="mdi:home-variant" path="mokki">
+    <clock width="2" />
+    <weather entity="weather.home" name="Sää" width="2" />
+    <forecast entity="weather.home" name="Ennuste" forecast="daily" width="4" />
+
+    <heading>Lämpötilat</heading>
+    <sensor entity="sensor.cottage_temperature" name="Sisällä" digits="1" />
+    <sensor entity="sensor.outdoor_temperature" name="Ulkona" digits="1" />
+    <sensor entity="sensor.lake_temperature" name="Järvi" icon="mdi:waves" digits="1" />
+    <climate entity="climate.heat_pump" name="Ilmalämpöpumppu" />
+
+    <heading>Mökki</heading>
+    <link to="sauna" entity="climate.sauna" name="Sauna" icon="mdi:fire" />
+    <lock entity="lock.cottage_door" name="Ovi" />
+    <light entity="light.terrace" name="Terassi" />
+    <light entity="light.pier" name="Laituri" slider="false" />
+    <sun entity="sun.sun" name="Aurinko" />
+    <sensor entity="sensor.cottage_power" name="Sähkö nyt" icon="mdi:flash" />
+  </view>
+
+  <view title="Sauna" icon="mdi:fire" path="sauna" subview>
+    <climate entity="climate.sauna" name="Kiuas" step="5" width="2" height="2" />
+    <toggle entity="switch.water_heater" name="Lämminvesivaraaja" icon="mdi:water-boiler" />
+    <sensor entity="sensor.lake_temperature" name="Avanto" icon="mdi:snowflake" digits="1" />
+  </view>
+</dashboard>

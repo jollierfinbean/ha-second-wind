@@ -11,7 +11,7 @@
 // from memory in dev), so icons customized in Home Assistant can be loaded on demand without
 // bundling all ~7400 icons.
 //
-// The definition is dashboard.html (see dashboard-html.ts). HA_DASHBOARD (env or .env*) picks
+// The definition is dashboard.html (see compile.ts and dashboard-html.ts). HA_DASHBOARD (env or .env*) picks
 // another file, e.g. one per device:
 //   HA_DASHBOARD=tablet.html npm run build -- --outDir dist-tablet
 //
@@ -19,8 +19,8 @@
 import fs from "node:fs";
 import path from "node:path";
 import { loadEnv, type Logger, type Plugin } from "vite";
-import { normalize, defaultConfig } from "./normalize.ts";
-import { compileDashboardHtml } from "./dashboard-html.ts";
+import { defaultConfig } from "./normalize.ts";
+import { compileDashboard, type CompiledDashboard } from "./compile.ts";
 import * as mdiExports from "@mdi/js";
 import { ALL_DEFAULT_ICONS } from "../src/icon-defaults.ts";
 import { SHARD_COUNT, iconKey, shardOf } from "../src/icon-shards.ts";
@@ -64,17 +64,8 @@ export default function dashboardPlugin(): Plugin {
     return path.resolve(root, env.HA_DASHBOARD || DEFAULT_FILE);
   }
 
-  function compile(file: string): { config: DashboardConfig; icons: string[] } {
-    const name = path.basename(file);
-    const { raw, icons } = compileDashboardHtml(fs.readFileSync(file, "utf8"), name, { iconExists });
-    try {
-      return { config: normalize(raw), icons };
-    } catch (e) {
-      // Widget errors carry "line N: …"; show them like the parser's own "file:N: …".
-      const message = (e as Error).message;
-      const m = /^line (\d+): ([\s\S]*)$/.exec(message);
-      throw new Error(m ? name + ":" + m[1] + ": " + m[2] : name + " → " + message);
-    }
+  function compile(file: string): CompiledDashboard {
+    return compileDashboard(fs.readFileSync(file, "utf8"), path.basename(file), { iconExists });
   }
 
   return {

@@ -8,7 +8,7 @@ import { createBrowserView } from "./views/browser.ts";
 import { layoutGrid } from "./layout.ts";
 import { setIcon } from "./icons.ts";
 import { UI_ICONS } from "./icon-defaults.ts";
-import { initTheme, setThemeMode, themeNames, themeStateChanged } from "./theme.ts";
+import { createTheme } from "./theme.ts";
 import type { HassEntity, ViewConfig } from "./types.ts";
 
 // Compiled from dashboard.html at build time (vite-plugin-dashboard.ts).
@@ -101,7 +101,7 @@ function connect(url: string, token: string) {
       states.clear();
       list.forEach(function (s) { states.set(s.entity_id, s); });
       ready = true;
-      themeStateChanged(null); // "sun" mode needs sun.sun from the first state list
+      theme.stateChanged(null); // "sun" mode needs sun.sun from the first state list
       showDashboard();
       if (!mounted.length) renderView();
       else notify(null);
@@ -193,7 +193,7 @@ function fillThemeSelect() {
   var sel = $<HTMLSelectElement>("themeSelect");
   clear(sel);
   var options: [string, string][] = [["", t("theme.default", themeLabel(config.theme))], ["auto", themeLabel("auto")], ["sun", themeLabel("sun")]];
-  themeNames().forEach(function (n) { options.push([n, themeLabel(n)]); });
+  theme.names().forEach(function (n) { options.push([n, themeLabel(n)]); });
   options.forEach(function (o) {
     var opt = el("option", null, o[1]);
     opt.value = o[0];
@@ -206,7 +206,7 @@ function onThemeChange() {
   var v = $<HTMLSelectElement>("themeSelect").value;
   if (v) storage.set(LS_THEME, v);
   else storage.remove(LS_THEME);
-  setThemeMode(v || null);
+  theme.setMode(v || null);
 }
 
 function showDashboard() {
@@ -344,7 +344,7 @@ function layoutAll(container?: HTMLElement) {
 
 // Forward a state change to widgets. changedId === null → update everything.
 function notify(changedId: string | null) {
-  themeStateChanged(changedId);
+  theme.stateChanged(changedId);
   mounted.forEach(function (w) {
     if (changedId === null) w.update(null);
     else if (watches(w, changedId)) w.update(changedId);
@@ -354,7 +354,7 @@ function notify(changedId: string | null) {
 // ---------- Startup ----------
 
 setLanguage(config.language);
-initTheme(config, function (id) { return states.get(id); }, storage.get(LS_THEME));
+var theme = createTheme(config, function (id) { return states.get(id); }, storage.get(LS_THEME));
 translateDocument();
 document.title = config.title;
 setIcon($("settingsBtn"), "mdi:" + UI_ICONS.settings);

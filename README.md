@@ -165,6 +165,36 @@ Widgets flow into a grid of columns. The column count is however many ~220 px co
 </column>
 ```
 
+### Showing widgets only sometimes
+
+`if="…"` shows a widget only while a condition holds, for example the washing machine while it
+runs, or a warning while a door is open. It works on every widget, `<heading>`, `<row>` and
+`<column>`.
+
+```html
+<sensor entity="sensor.washer_remaining" if="binary_sensor.washing_machine" />
+<heading if="lock.front_door == unlocked">Front door is unlocked</heading>
+<media entity="media_player.tv" if="media_player.tv in playing, paused" />
+<card if="sensor.outdoor_temperature < -15 and binary_sensor.someone_home">Very cold!</card>
+<toggle entity="switch.sauna_light" if="climate.sauna.current_temperature >= 60" />
+```
+
+- An entity alone means "is on".
+- `==` and `!=` compare the state as text. `in a, b` and `not in a, b` match any of several
+  values. Put a value in quotes if it has spaces: `if='weather.home == "partly cloudy"'`.
+- `<`, `>`, `<=` and `>=` compare numbers. They are false for a state that isn't a number, such
+  as `unavailable`.
+- `entity.attribute` (e.g. `climate.sauna.current_temperature`) compares an attribute instead
+  of the state.
+- Join tests with `and` and `or`. `and` binds tighter, and there are no parentheses.
+- A test on an entity or attribute that doesn't exist is false, even with `!=`.
+- A hidden widget takes no space, so the widgets after it move. On a wall tablet that can look
+  jumpy: put conditional widgets at the end of a section or in a row of their own.
+- For more complex conditions, make a
+  [template binary sensor](https://www.home-assistant.io/integrations/template/) in Home
+  Assistant and use it here: `if="binary_sensor.show_sauna"`.
+- Mistakes stop the build with the line number.
+
 ### Widgets
 
 | Tag | For | Extra attributes |

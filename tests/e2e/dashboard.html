@@ -23,6 +23,9 @@
   </view>
   <view title="Other" icon="mdi:dots-horizontal" path="other">
     <link to="room" name="To the room" />
+    <heading if="binary_sensor.back_door">Back door is open</heading>
+    <cover entity="cover.blinds" name="Blinds here" if="sensor.outside < 0 and cover.blinds.current_position > 50" />
+    <row if="lock.front in unlocked, open"><toggle entity="switch.coffee" name="Coffee here" /></row>
   </view>
   <view title="Room" icon="mdi:sofa" path="room" subview>
     <cover entity="cover.blinds" name="Blinds" />

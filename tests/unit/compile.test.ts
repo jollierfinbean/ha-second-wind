@@ -60,6 +60,17 @@ describe("valid dashboards", () => {
     );
   });
 
+  it("compiles if= on widgets, headings, rows and their children", () => {
+    const config = compile(dash(
+      '<view><heading if="lock.a == unlocked">Open</heading>' +
+      '<row if="sensor.t < 0"><light entity="light.a" if="light.a" /><light entity="light.b" /></row></view>',
+    ));
+    const [heading, row] = config.views[0].widgets;
+    expect(heading).toMatchObject({ type: "heading", if: [[{ entity: "lock.a", attribute: null, op: "==", values: ["unlocked"] }]] });
+    expect(row).toMatchObject({ type: "stack", if: [[{ entity: "sensor.t", op: "<", value: 0 }]] });
+    expect(row?.type === "stack" && row.widgets.map((w) => w.if)).toEqual([[[{ entity: "light.a", attribute: null, op: "==", values: ["on"] }]], undefined]);
+  });
+
   it("accepts custom themes", () => {
     const config = compile(dash('<theme name="mine" base="light" accent="#ff8800" /><view />', 'theme="mine"'));
     expect(config.theme).toBe("mine");
@@ -71,7 +82,10 @@ describe("errors", () => {
   // [what, source, message]. Each source is one line, so errors on widgets are on line 1.
   const cases: [string, string, string][] = [
     ["misspelled attribute", dash('<view title="A"><light entity="light.x" widht="2" /></view>'),
-      'test.html:1: <light> has no attribute "widht". Allowed: name, icon, width, height, entity, slider'],
+      'test.html:1: <light> has no attribute "widht". Allowed: name, icon, width, height, if, entity, slider'],
+    ["bad condition", dash('<view title="A"><light entity="light.x" if="lock.door = open" /></view>'),
+      'test.html:1: if="lock.door = open": unknown operator "=". Use ==, !=, <, >, <= or >='],
+    ["empty condition", dash('<view title="A"><heading if="">Hi</heading></view>'), 'test.html:1: if="": is empty'],
     ["bad entity id", dash('<view title="A"><light entity="Light.X" /></view>'), 'test.html:1: invalid entity id "Light.X"'],
     ["link to a missing view", dash('<view title="A"><link to="nope" /></view>'),
       'test.html:1: <link to="nope">: no view has path "nope". View paths: 0'],

@@ -1,6 +1,6 @@
 <!--
   A single-view dashboard for a kitchen wall tablet: no tab bar, a custom theme, rows and columns,
-  a list card and a free-form card. Shown on the project's GitHub Pages site against a simulated
+  a list card, a free-form card and a card shown only while the coffee maker is on. Shown on the project's GitHub Pages site against a simulated
   Home Assistant (scripts/build-site.ts).
 -->
 <dashboard title="Kitchen" language="en" theme="forest" columns="4">
@@ -17,6 +17,10 @@
   <media entity="media_player.kitchen_speaker" name="Radio" width="2" />
   <sensor entity="sensor.fridge_temperature" name="Fridge" digits="1" />
   <sensor entity="sensor.freezer_temperature" name="Freezer" digits="1" />
+  <card width="2" if="switch.coffee_maker">
+    <div class="muted">Coffee maker</div>
+    <div class="big">☕ Brewing</div>
+  </card>
 
   <heading>House</heading>
   <entities title="Doors and windows" icon="mdi:door" width="2">

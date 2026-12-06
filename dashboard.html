@@ -21,6 +21,10 @@
 
   Every widget accepts: name, icon, width (columns, 1–12), height (rows of ~96 px, 1–12),
   except <heading> (text only) and <row>/<column> (width and height only).
+  Every widget, <heading>, <row> and <column> also accept if="…": shown only while it holds.
+    if="binary_sensor.washer"  (is on)      if="lock.front_door == unlocked"   (also !=)
+    if="media_player.tv in playing, paused" (also not in)   if="sensor.outdoor_temperature < -15"
+    if="climate.sauna.current_temperature >= 60"  (an attribute)    tests join with and / or
 
   icon="mdi:lightbulb-group" uses Material Design Icons (https://pictogrammers.com/library/mdi/);
   unknown names fail the build. An emoji works too. Without an icon, an entity shows the icon set
@@ -61,6 +65,7 @@
     <sensor entity="sensor.outdoor_temperature" name="Outside" digits="1" />
     <sensor entity="sensor.living_room_temperature" name="Inside" digits="1" />
     <entity entity="binary_sensor.someone_home" />
+    <media entity="media_player.living_room_tv" width="2" if="media_player.living_room_tv == playing" />
 
     <heading>Rooms</heading>
     <link to="living-room" entity="climate.living_room" />

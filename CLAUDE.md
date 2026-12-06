@@ -62,6 +62,7 @@ browser: src/main.ts → src/ha.ts (WebSocket) → src/widgets/ / src/views/brow
   - Theme normalization.
   - Forecast rules.
   - `resolveLinks()`: link targets, default link names and icons, and each subview's `backlinks`/`back`.
+  - `if="…"` conditions are parsed by `build/condition.ts` into `Condition` (or-of-and groups of `Comparison`s) and evaluated in the browser by `src/condition.ts`. `createWidget()` wraps a widget that has one (`conditional()` in `src/widgets/index.ts`): `display: none` while false, still updated while hidden.
 - `build/vite-plugin-dashboard.ts` serves the `virtual:dashboard` module. It bundles the MDI icons the dashboard uses, and writes the rest as 128 on-demand shards to `mdi/`.
 
 **Runtime:**

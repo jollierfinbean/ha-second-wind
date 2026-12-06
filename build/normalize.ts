@@ -7,6 +7,7 @@ import { THEME_VARS, isThemeVar, isThemeMode, isBuiltinTheme, type ThemeVars } f
 import type {
   CustomTheme, DashboardConfig, EntityItem, ForecastType, Language, RawNode, ViewConfig, WidgetConfig,
 } from "../src/types.ts";
+import { parseCondition } from "./condition.ts";
 
 export var MAX_SPAN = 12;
 var LANGUAGES: readonly Language[] = ["en", "fi"];
@@ -219,6 +220,15 @@ function normalizeWidget(w: unknown, where: string): WidgetConfig {
   for (var k in w) if (k !== "__line") out[k] = w[k];
   out.type = type;
   if (entity) out.entity = entity;
+  if (w.if != null) {
+    if (typeof w.if !== "string") fail(where, "'if' must be a condition, e.g. if=\"binary_sensor.door == on\"");
+    var source = w.if;
+    try {
+      out.if = parseCondition(source);
+    } catch (e) {
+      fail(where, 'if="' + source + '": ' + (e as Error).message);
+    }
+  }
   var done = function (): WidgetConfig {
     var cfg = out as unknown as WidgetConfig;
     whereOf.set(cfg, where);

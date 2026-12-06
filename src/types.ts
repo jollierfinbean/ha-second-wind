@@ -74,8 +74,26 @@ export interface EntityItem {
   icon?: string;
 }
 
+/**
+ * One test in an if="…" condition, against an entity's state or one of its attributes.
+ * ==/!= compare text and match any of the values ("in" and "not in" give several);
+ * the others compare numbers. A missing entity or attribute makes the test false.
+ */
+export type Comparison =
+  | { entity: string; attribute: string | null; op: "==" | "!="; values: string[] }
+  | { entity: string; attribute: string | null; op: "<" | ">" | "<=" | ">="; value: number };
+
+/** if="…", compiled by build/condition.ts: true when all tests of any group are ("or" of "and"s). */
+export type Condition = Comparison[][];
+
+/** Fields of every widget, including <heading>, <row> and <column>. */
+export interface VisibilityOptions {
+  /** Shown only while this holds (src/condition.ts). */
+  if?: Condition;
+}
+
 /** Fields every card has. */
-export interface CommonOptions {
+export interface CommonOptions extends VisibilityOptions {
   name?: string;
   icon?: string;
   /** Grid columns and rows. Always set by normalize(); widgets made at runtime leave them out. */
@@ -118,11 +136,11 @@ export interface WidgetOptions {
   forecast: EntityOptions & ForecastOptions;
   sun: EntityOptions;
   entities: CommonOptions & { title?: string; entities: EntityItem[] };
-  heading: { text?: string; width?: number; height?: number };
+  heading: VisibilityOptions & { text?: string; width?: number; height?: number };
   clock: CommonOptions & { seconds?: boolean; date?: boolean };
   action: CommonOptions & ServiceOptions & { service: string; entity?: string };
   /** <row> and <column>. */
-  stack: { direction: "row" | "column"; widgets: WidgetConfig[]; width: number; height: number };
+  stack: VisibilityOptions & { direction: "row" | "column"; widgets: WidgetConfig[]; width: number; height: number };
   /** html has {{ }} bindings compiled to <span data-bind>; bindings lists their entities. */
   card: CommonOptions & { html: string; bindings: string[]; digits?: number };
   /** Exactly one of to (a view path) and href. */

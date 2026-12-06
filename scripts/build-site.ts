@@ -21,13 +21,13 @@ const EXAMPLES: Example[] = [
     slug: "home",
     file: "dashboard.html",
     title: "House",
-    text: "Tabs, subviews for rooms with a back button, scenes, and automatic views that list every light or every entity.",
+    text: "Tabs, subviews for rooms with a back button, scenes, automatic views that list every light or every entity, and the TV on the home view while it plays.",
   },
   {
     slug: "kitchen",
     file: "examples/kitchen.html",
     title: "Kitchen tablet",
-    text: "One view, no tab bar: an hourly forecast, a list card, a free-form card and a custom theme.",
+    text: "One view, no tab bar: an hourly forecast, a list card, a free-form card, a card that appears while the coffee maker is on, and a custom theme.",
   },
   {
     slug: "cottage",

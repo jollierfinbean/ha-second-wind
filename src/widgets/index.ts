@@ -1,9 +1,10 @@
 // Widget types: FACTORIES maps each type (the dashboard.html tag) to the function that builds it.
 // To add a type, see "Adding a widget type" in README.md.
-import { el } from "../dom.ts";
+import { each, el } from "../dom.ts";
 import type { WidgetType } from "../widget-types.ts";
-import { ROW_HEIGHT, GAP } from "../layout.ts";
-import type { WidgetConfig } from "../types.ts";
+import { ROW_HEIGHT, GAP, fitText } from "../layout.ts";
+import { conditionEntities, evaluateCondition } from "../condition.ts";
+import type { Condition, WidgetConfig } from "../types.ts";
 import { entityWidget, sized, type Cfg, watches, type Widget, type WidgetContext } from "./base.ts";
 import {
   buttonSetup, climateSetup, coverSetup, lightSetup, lockSetup, mediaSetup, sensorWidget, toggleSetup,
@@ -21,13 +22,47 @@ export function createWidget(cfg: WidgetConfig, ctx: WidgetContext): Widget {
   try {
     w = build(cfg, ctx);
     w.update();
-    return w;
+    return cfg.if ? conditional(w, cfg.if, ctx) : w;
   } catch (e) {
     console.error(e);
     // update() may have subscribed already (forecasts): release it with the failed widget.
     if (w && w.destroy) w.destroy();
     return errorWidget(cfg, (e as Error).message);
   }
+}
+
+// if="…": hidden (display: none) while the condition is false. The widget keeps updating while
+// hidden, so it is current when it appears. Grid and flexbox leave hidden items out, so the
+// cards after it move up; no relayout needed.
+function conditional(w: Widget, cond: Condition, ctx: WidgetContext): Widget {
+  var ids = conditionEntities(cond);
+  var visible: boolean | null = null;
+  function check() {
+    var now = evaluateCondition(cond, function (id) { return ctx.getState(id); });
+    if (now === visible) return;
+    visible = now;
+    w.el.style.display = now ? "" : "none";
+    // Text could not be fitted while hidden (no width).
+    if (now) each(w.el.querySelectorAll<HTMLElement>(".big"), fitText);
+  }
+  check();
+
+  var entities: string[] | "*" = w.entities;
+  if (entities !== "*") {
+    var list = entities.slice();
+    ids.forEach(function (id) { if (list.indexOf(id) === -1) list.push(id); });
+    entities = list;
+  }
+  var wrapped: Widget = {
+    el: w.el,
+    entities: entities,
+    update(changedId) {
+      if (!changedId || watches(w, changedId)) w.update(changedId);
+      if (!changedId || ids.indexOf(changedId) !== -1) check();
+    },
+  };
+  if (w.destroy) wrapped.destroy = function () { if (w.destroy) w.destroy(); };
+  return wrapped;
 }
 
 // Row or column of child widgets sharing one grid area.

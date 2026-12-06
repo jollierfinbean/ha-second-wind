@@ -40,7 +40,7 @@ export function normalize(raw) {
   }
 
   var themes = normalizeThemes(raw.themes || []);
-  var themeExists = function (n) { return isBuiltinTheme(n) || themes.hasOwnProperty(n); };
+  var themeExists = function (n) { return isBuiltinTheme(n) || Object.prototype.hasOwnProperty.call(themes, n); };
   var theme = raw.theme || "dark";
   if (!themeExists(theme) && THEME_MODES.indexOf(theme) === -1) {
     fail("<dashboard>", 'unknown theme "' + theme + '". Use dark, light, black, auto, sun or a <theme name="…">');
@@ -134,7 +134,7 @@ function normalizeThemes(list) {
     var name = th.name;
     if (!name || !/^[a-z0-9_-]+$/.test(name)) fail(where, '<theme> needs a name of a-z, 0-9, "-" or "_"');
     if (isBuiltinTheme(name) || THEME_MODES.indexOf(name) !== -1) fail(where, 'theme name "' + name + '" is reserved');
-    if (out.hasOwnProperty(name)) fail(where, 'theme "' + name + '" is defined twice');
+    if (Object.prototype.hasOwnProperty.call(out, name)) fail(where, 'theme "' + name + '" is defined twice');
     var base = th.base || "dark";
     if (!isBuiltinTheme(base)) fail(where, 'base must be dark, light or black, not "' + base + '"');
     var vars = {};

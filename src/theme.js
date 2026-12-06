@@ -13,7 +13,7 @@ export function themeNames() {
 }
 
 function exists(name) {
-  return isBuiltinTheme(name) || config.themes.hasOwnProperty(name);
+  return isBuiltinTheme(name) || Object.prototype.hasOwnProperty.call(config.themes, name);
 }
 
 function prefersLight() {

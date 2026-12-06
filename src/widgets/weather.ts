@@ -2,7 +2,7 @@
 import { el, clear } from "../dom.ts";
 import { t } from "../i18n.ts";
 import {
-  domainOf, formatState, formatNumber, translateState, weatherText, formatTime, parseIso,
+  domainOf, formatState, formatNumber, translateState, weatherText, formatTime, formatHour, parseIso,
 } from "../format.ts";
 import { setIcon, entityIcon } from "../icons.ts";
 import { defaultIcon } from "../icon-defaults.ts";
@@ -64,7 +64,7 @@ function isToday(d: Date): boolean {
 function forecastLabel(item: ForecastItem, type: ForecastKind): string {
   var d = parseIso(item.datetime);
   if (!d) return "";
-  if (type === "hourly") return formatTime(d, false);
+  if (type === "hourly") return formatHour(d);
   if (type === "twice_daily" && item.is_daytime === false) return t("forecast.night");
   return isToday(d) ? t("forecast.today") : t("date.weekdaysShort").split(",")[d.getDay()] || "";
 }

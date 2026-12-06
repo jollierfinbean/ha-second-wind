@@ -1,5 +1,5 @@
 import { t, hasKey, type MessageKey } from "./i18n.ts";
-import type { HassEntity } from "./types.ts";
+import type { HassEntity, TimeFormat } from "./types.ts";
 
 var ON_STATES = ["on", "open", "unlocked", "playing", "home", "heat", "cool", "heat_cool", "auto", "dry", "fan_only"];
 
@@ -108,9 +108,27 @@ function pad(n: number): string {
   return n < 10 ? "0" + n : String(n);
 }
 
+var hour12 = false;
+
+/** <dashboard time-format>: "12h" shows 3:05 PM, "24h" (the default) 15:05. */
+export function setTimeFormat(format: TimeFormat) {
+  hour12 = format === "12h";
+}
+
+function meridiem(d: Date): string {
+  return t(d.getHours() < 12 ? "time.am" : "time.pm");
+}
+
 // No toLocaleString with a locale: old Androids have no Intl API.
 export function formatTime(d: Date, seconds: boolean): string {
-  return pad(d.getHours()) + ":" + pad(d.getMinutes()) + (seconds ? ":" + pad(d.getSeconds()) : "");
+  var mmss = pad(d.getMinutes()) + (seconds ? ":" + pad(d.getSeconds()) : "");
+  if (hour12) return (d.getHours() % 12 || 12) + ":" + mmss + " " + meridiem(d);
+  return pad(d.getHours()) + ":" + mmss;
+}
+
+/** A whole hour, for the hourly forecast's narrow columns: "15:00", or "3 PM". */
+export function formatHour(d: Date): string {
+  return hour12 ? (d.getHours() % 12 || 12) + " " + meridiem(d) : formatTime(d, false);
 }
 
 export function formatDate(d: Date): string {

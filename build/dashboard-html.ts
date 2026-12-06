@@ -62,7 +62,7 @@ const ALLOWED_ATTRS: Record<string, readonly string[] | undefined> = {
   stack: undefined, // not a tag: <row> and <column> are
   row: WIDGET_ATTRS.stack,
   column: WIDGET_ATTRS.stack,
-  dashboard: ["title", "language", "server", "columns", "theme", "light-theme", "dark-theme"],
+  dashboard: ["title", "language", "time-format", "server", "columns", "theme", "light-theme", "dark-theme"],
   theme: ["name", "base", ...THEME_VARS],
   view: ["title", "icon", "path", "columns", "type", "domains", "subview", "back"],
   item: ["entity", "name", "icon"],

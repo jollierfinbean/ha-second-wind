@@ -65,6 +65,8 @@ export interface RawNode {
 }
 
 export type Language = "en" | "fi";
+/** <dashboard time-format>: 24-hour clock, or 12-hour with AM/PM. */
+export type TimeFormat = "24h" | "12h";
 export type ForecastType = "auto" | "daily" | "hourly" | "twice_daily";
 
 /** <item> in <entities>. */
@@ -186,6 +188,7 @@ export type Views = [ViewConfig, ...ViewConfig[]];
 export interface DashboardConfig {
   title: string;
   language: Language;
+  timeFormat: TimeFormat;
   /** A theme name or a mode ("auto", "sun"). */
   theme: string;
   lightTheme: string;

@@ -2,7 +2,8 @@
   Dashboard definition. Compiled into the page at build time (build/dashboard-html.ts):
   mistakes fail `npm run build` with a line number, and `npm run dev` reloads on save.
 
-  <dashboard>   title, language ("en" | "fi"), server (HA URL; HA_URL in .env.local overrides),
+  <dashboard>   title, language ("en" | "fi"), time-format ("24h" default | "12h": 3:05 PM),
+                server (HA URL; HA_URL in .env.local overrides),
                 columns (default column count; default: as many ~220 px columns as fit),
                 theme: dark (default) | light | black | <custom name> | auto | sun
                   auto = follow the device's light/dark setting, sun = light while sun.sun is

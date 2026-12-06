@@ -300,6 +300,10 @@ WebViews; iOS 9.3+ and Chrome 49+ are fine.
 The UI is in English. Set `language="fi"` on `<dashboard>` for Finnish. Entity names come from
 Home Assistant (or `name="…"`) and are not translated.
 
+Times use the 24-hour clock (15:05). `time-format="12h"` on `<dashboard>` switches to 3:05 PM,
+for the clock, sunrise and sunset, timestamps and the hourly forecast (3 PM). English dates are
+already in US order (Sunday, Dec 6, 2026).
+
 ### Several dashboards
 
 Build a different file for each device:

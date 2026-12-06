@@ -5,12 +5,13 @@
 import { WIDGET_TYPES, isWidgetType, isEntityType, widgetTypeFor } from "../src/widget-types.ts";
 import { THEME_VARS, isThemeVar, isThemeMode, isBuiltinTheme, type ThemeVars } from "../src/themes.ts";
 import type {
-  CustomTheme, DashboardConfig, EntityItem, ForecastType, Language, RawNode, ViewConfig, WidgetConfig,
+  CustomTheme, DashboardConfig, EntityItem, ForecastType, Language, RawNode, TimeFormat, ViewConfig, WidgetConfig,
 } from "../src/types.ts";
 import { parseCondition } from "./condition.ts";
 
 export var MAX_SPAN = 12;
 var LANGUAGES: readonly Language[] = ["en", "fi"];
+var TIME_FORMATS: readonly TimeFormat[] = ["24h", "12h"];
 var VIEW_TYPES: readonly ViewConfig["type"][] = ["widgets", "auto"];
 // "auto" picks daily, else hourly, else twice daily from what the weather entity supports.
 var FORECAST_TYPES: readonly ForecastType[] = ["auto", "daily", "hourly", "twice_daily"];
@@ -70,6 +71,8 @@ export function normalize(raw: RawNode): DashboardConfig {
 
   var language = raw.language || "en";
   if (!oneOf(LANGUAGES, language)) fail("<dashboard>", 'language must be one of ' + LANGUAGES.join(", ") + ', not "' + str(language) + '"');
+  var timeFormat = raw["time-format"] || "24h";
+  if (!oneOf(TIME_FORMATS, timeFormat)) fail("<dashboard>", 'time-format must be 24h or 12h, not "' + str(timeFormat) + '"');
   if (raw.server != null && !/^(https?|wss?):\/\/[^\s/]/i.test(str(raw.server))) {
     fail("<dashboard>", 'server must be a URL starting with https:// or http://, not "' + str(raw.server) + '"');
   }
@@ -90,6 +93,7 @@ export function normalize(raw: RawNode): DashboardConfig {
   return resolveLinks({
     title: raw.title ? str(raw.title) : "Home Assistant",
     language: language,
+    timeFormat: timeFormat,
     theme: theme,
     lightTheme: lightTheme,
     darkTheme: darkTheme,

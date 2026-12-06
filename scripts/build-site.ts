@@ -27,7 +27,7 @@ const EXAMPLES: Example[] = [
     slug: "kitchen",
     file: "examples/kitchen.html",
     title: "Kitchen tablet",
-    text: "One view, no tab bar: an hourly forecast, a list card, a free-form card, a card that appears while the coffee maker is on, and a custom theme.",
+    text: "One view, no tab bar: an hourly forecast, a list card, a free-form card, a card that appears while the coffee maker is on, a custom theme and the 12-hour clock.",
   },
   {
     slug: "cottage",

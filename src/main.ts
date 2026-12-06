@@ -6,6 +6,7 @@ import dashboard from "virtual:dashboard";
 import { HAConnection, checkUrl, type StatusKind, type Subscription } from "./ha.ts";
 import { $, el, show, clear, each } from "./dom.ts";
 import { setLanguage, t, translateDocument } from "./i18n.ts";
+import { setTimeFormat } from "./format.ts";
 import { createWidget, watches, type Widget, type WidgetContext } from "./widgets/index.ts";
 import { createBrowserView } from "./views/browser.ts";
 import { layoutGrid } from "./layout.ts";
@@ -36,6 +37,7 @@ function currentToken() { return storage.get(LS_TOKEN) || dashboard.token || "";
 // ---------- Setup ----------
 
 setLanguage(config.language);
+setTimeFormat(config.timeFormat);
 var theme = createTheme(config, function (id) { return states.get(id); }, storage.get(LS_THEME));
 translateDocument();
 document.title = config.title;

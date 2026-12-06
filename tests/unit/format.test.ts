@@ -1,7 +1,9 @@
 // @vitest-environment happy-dom
 // State formatting and date parsing (by hand, for old Safari).
 import { afterEach, describe, expect, it } from "vitest";
-import { domainOf, formatNumber, formatState, formatTime, isOn, parseIso } from "../../src/format.ts";
+import {
+  domainOf, formatDateTime, formatHour, formatNumber, formatState, formatTime, isOn, parseIso, setTimeFormat,
+} from "../../src/format.ts";
 import { setLanguage } from "../../src/i18n.ts";
 import type { HassEntity } from "../../src/types.ts";
 
@@ -9,7 +11,10 @@ function entity(entity_id: string, state: string, attributes: HassEntity["attrib
   return { entity_id, state, attributes };
 }
 
-afterEach(() => setLanguage("en"));
+afterEach(() => {
+  setLanguage("en");
+  setTimeFormat("24h");
+});
 
 describe("parseIso", () => {
   it("parses UTC and offsets", () => {
@@ -88,5 +93,37 @@ describe("helpers", () => {
   it("formatTime pads", () => {
     expect(formatTime(new Date(2026, 0, 1, 7, 5, 9), false)).toBe("07:05");
     expect(formatTime(new Date(2026, 0, 1, 7, 5, 9), true)).toBe("07:05:09");
+    expect(formatHour(new Date(2026, 0, 1, 15, 0))).toBe("15:00");
+  });
+});
+
+describe("12-hour time", () => {
+  const at = (h: number, m = 0, s = 0) => new Date(2026, 0, 1, h, m, s);
+
+  it("shows 12 for midnight and noon, and AM/PM", () => {
+    setTimeFormat("12h");
+    expect(formatTime(at(0, 5), false)).toBe("12:05 AM");
+    expect(formatTime(at(7, 5, 9), true)).toBe("7:05:09 AM");
+    expect(formatTime(at(12, 30), false)).toBe("12:30 PM");
+    expect(formatTime(at(23, 59), false)).toBe("11:59 PM");
+  });
+
+  it("gives whole hours for the hourly forecast", () => {
+    setTimeFormat("12h");
+    expect(formatHour(at(0))).toBe("12 AM");
+    expect(formatHour(at(15))).toBe("3 PM");
+  });
+
+  it("is used in timestamps", () => {
+    setTimeFormat("12h");
+    const today = new Date();
+    today.setHours(15, 5, 0, 0);
+    expect(formatDateTime(today)).toBe("Today 3:05 PM");
+  });
+
+  it("uses the language's AM/PM", () => {
+    setLanguage("fi");
+    setTimeFormat("12h");
+    expect(formatTime(at(15, 5), false)).toBe("3:05 ip.");
   });
 });

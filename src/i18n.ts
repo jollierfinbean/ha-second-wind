@@ -129,6 +129,8 @@ var EN = {
     "forecast.none": "No forecast available",
     "date.today": "Today {0}",
     "date.yesterday": "Yesterday {0}",
+    "time.am": "AM",
+    "time.pm": "PM",
 
     // Binary sensor states by device class
     "bs.open": "Open",
@@ -271,6 +273,8 @@ var FI: Record<MessageKey, string> = {
     "forecast.none": "Ennustetta ei saatavilla",
     "date.today": "Tänään {0}",
     "date.yesterday": "Eilen {0}",
+    "time.am": "ap.",
+    "time.pm": "ip.",
 
     "bs.open": "Auki",
     "bs.closed": "Kiinni",

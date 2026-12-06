@@ -28,7 +28,7 @@ describe("dashboard.html", () => {
 describe("valid dashboards", () => {
   it("fills in defaults", () => {
     const config = compile(dash('<view title="A"><light entity="light.a" /></view>'));
-    expect(config).toMatchObject({ title: "Home Assistant", language: "en", theme: "dark", server: null, columns: null });
+    expect(config).toMatchObject({ title: "Home Assistant", language: "en", timeFormat: "24h", theme: "dark", server: null, columns: null });
     expect(config.views[0]).toMatchObject({ title: "A", path: "0", type: "widgets", subview: false });
     expect(config.views[0].widgets).toEqual([{ type: "light", entity: "light.a", width: 1, height: 1 }]);
   });
@@ -83,6 +83,7 @@ describe("errors", () => {
   const cases: [string, string, string][] = [
     ["misspelled attribute", dash('<view title="A"><light entity="light.x" widht="2" /></view>'),
       'test.html:1: <light> has no attribute "widht". Allowed: name, icon, width, height, if, entity, slider'],
+    ["bad time format", dash('<view />', 'time-format="12"'), 'test.html → <dashboard>: time-format must be 24h or 12h, not "12"'],
     ["bad condition", dash('<view title="A"><light entity="light.x" if="lock.door = open" /></view>'),
       'test.html:1: if="lock.door = open": unknown operator "=". Use ==, !=, <, >, <= or >='],
     ["empty condition", dash('<view title="A"><heading if="">Hi</heading></view>'), 'test.html:1: if="": is empty'],

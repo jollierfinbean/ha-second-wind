@@ -9,6 +9,7 @@ exports[`dashboard.html > compiles to the expected config 1`] = `
   "server": "http://homeassistant.local:8123",
   "theme": "dark",
   "themes": {},
+  "timeFormat": "24h",
   "title": "Home",
   "views": [
     {

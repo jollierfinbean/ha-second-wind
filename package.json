@@ -15,6 +15,7 @@
     "typecheck": "tsc -b",
     "test": "vitest run",
     "test:e2e": "playwright test",
+    "site": "node scripts/build-site.ts",
     "check": "tsc -b && vitest run && vite build && node scripts/check-es5.ts && node scripts/check-size.ts",
     "prepare": "git config core.hooksPath .githooks || true"
   },
@@ -30,7 +31,7 @@
   "devDependencies": {
     "@babel/core": "^8.1.5",
     "@babel/preset-env": "^8.1.5",
-    "@eslint/js": "^9.39.5",
+    "@eslint/js": "^10.0.1",
     "@mdi/js": "^7.4.47",
     "@playwright/test": "^1.65.2",
     "@types/babel__core": "^7.20.5",
@@ -39,7 +40,7 @@
     "acorn": "^8.19.0",
     "autoprefixer": "^10.7.1",
     "domhandler": "^6.0.1",
-    "eslint": "^9.39.5",
+    "eslint": "^10.16.0",
     "eslint-plugin-compat": "^7.0.2",
     "globals": "^17.15.0",
     "happy-dom": "^21.0.4",

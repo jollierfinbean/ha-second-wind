@@ -1,0 +1,46 @@
+<!--
+  A single-view dashboard for a kitchen wall tablet: no tab bar, a custom theme, rows and columns,
+  a list card, a free-form card and a card shown only while the coffee maker is on. Shown on the project's GitHub Pages site against a simulated
+  Home Assistant (scripts/build-site.ts).
+-->
+<dashboard title="Kitchen" language="en" theme="forest" columns="4">
+  <theme name="forest" base="black" bg="#0b1410" card="#13211b" accent="#4ade80" accent-soft="rgba(74, 222, 128, .16)" />
+
+  <clock width="2" height="2" />
+  <weather entity="weather.home" width="2" height="2" forecast="hourly" />
+
+  <heading>Kitchen</heading>
+  <light entity="light.kitchen" />
+  <light entity="light.kitchen_island" name="Island" />
+  <toggle entity="switch.coffee_maker" icon="mdi:coffee-maker" />
+  <toggle entity="switch.dishwasher" icon="mdi:dishwasher" />
+  <media entity="media_player.kitchen_speaker" name="Radio" width="2" />
+  <sensor entity="sensor.fridge_temperature" name="Fridge" digits="1" />
+  <sensor entity="sensor.freezer_temperature" name="Freezer" digits="1" />
+  <card width="2" if="switch.coffee_maker">
+    <div class="muted">Coffee maker</div>
+    <div class="big">☕ Brewing</div>
+  </card>
+
+  <heading>House</heading>
+  <entities title="Doors and windows" icon="mdi:door" width="2">
+    <item entity="lock.front_door" />
+    <item entity="binary_sensor.back_door" />
+    <item entity="binary_sensor.kitchen_window" />
+    <item entity="cover.garage_door" />
+    <item entity="binary_sensor.washing_machine" />
+  </entities>
+  <row width="2">
+    <card digits="1">
+      <div class="muted">Electricity now</div>
+      <div class="big">{{ sensor.grid_power }}</div>
+      <div class="muted">{{ sensor.electricity_price }} · {{ sensor.energy_today }} today</div>
+    </card>
+    <sun entity="sun.sun" />
+  </row>
+  <row width="4">
+    <button entity="scene.morning" icon="mdi:weather-sunset-up">Morning</button>
+    <button entity="scene.evening" icon="mdi:weather-night">Evening</button>
+    <action service="light.turn_off" data-entity_id="all" name="All lights" icon="mdi:lightbulb-off">All off</action>
+  </row>
+</dashboard>

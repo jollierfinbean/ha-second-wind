@@ -11,6 +11,7 @@ English is the primary language for UI, code, comments and docs; Finnish is an o
 ```sh
 just setup          # npm install + create .env.local from .env.example
 just dev            # vite dev server (--host, port 5173)
+just demo [file]    # dev server against the simulated Home Assistant (HA_DEMO=1)
 just build          # dashboard.html → dist/   (just build tablet.html dist-tablet)
 just lint           # eslint (eslint-plugin-compat + banned DOM methods) + stylelint (unsupported CSS)
 just typecheck      # tsc -b: app, build-time and test projects
@@ -18,16 +19,22 @@ just test           # vitest (tests/unit); `just test -u` updates snapshots
 just e2e            # playwright (tests/e2e): built test dashboard vs. a fake HA, modern + legacy bundle
 just check          # typecheck + unit tests + build + check-es5 + check-size (what CI runs, after lint)
 just preview        # build, then serve dist/ on port 4173 (--host, for testing on real devices)
+just site           # examples as demos → dist-site/ (the GitHub Pages site), then serve it
 just deploy [dest]  # build + rsync dist/ to HA_DEPLOY or a given path/user@host:path
 ```
 
 To check a change, run `just lint`, `just check` and `just e2e` (CI runs all three; a pre-commit hook runs lint, typecheck and unit tests). Type errors and errors in `dashboard.html` (unknown tags or attributes, bad entity IDs, missing link targets) fail the build; dashboard errors come with a line number.
 
 **Tests:**
-- `tests/unit` (Vitest, `vitest.config.ts`): `build/compile.ts` (snapshot of `dashboard.html`'s config; one case per error message, with its line number), `src/format.ts`, `src/navigation.ts`, `src/i18n.ts`. DOM-using files start with `// @vitest-environment happy-dom`. `virtual:dashboard` is stubbed with the default config, so tests never read `.env.local`.
+- `tests/unit` (Vitest, `vitest.config.ts`): `build/compile.ts` (snapshot of `dashboard.html`'s config; one case per error message, with its line number), `src/format.ts`, `src/navigation.ts`, `src/i18n.ts`, the demo's simulated home (`demo.test.ts`). DOM-using files start with `// @vitest-environment happy-dom`. `virtual:dashboard` is stubbed with the default config, so tests never read `.env.local`.
 - `tests/e2e` (Playwright, `playwright.config.ts`): builds `tests/e2e/dashboard.html` into `dist-e2e/` with `HA_URL`/`HA_TOKEN` pinned (never the real server) and serves it. Each test gets its own fake HA (`mock-ha.ts`, states in `states.ts`) and points the page at it through localStorage (`openDashboard()` in `fixtures.ts`). The `legacy` project rewrites index.html so the nomodule (ES5/SystemJS) bundle runs. Any console error fails a test unless it calls `allowErrors()`.
 - New widget or behaviour: add the widget to `tests/e2e/dashboard.html` (and its state to `states.ts`) and a test; new build error: a case in `tests/unit/compile.test.ts`.
 - `scripts/check-size.ts` holds the bundle size budgets.
+
+**Demo site (GitHub Pages):**
+- `scripts/build-site.ts` builds `dashboard.html` and `examples/*.html` (listed in `EXAMPLES` there) with `HA_DEMO=1` into `dist-site/`; `.github/workflows/pages.yml` publishes it from `main`.
+- `HA_DEMO=1` makes the plugin's `load` hook replace `src/socket.ts` with `src/demo/socket.ts`, which speaks the WebSocket protocol to `src/ha.ts` from a simulated home (`src/demo/home.ts`: states, service effects, a 5 s tick). The demo server is `https://demo.invalid`, the token `demo`; `HA_URL`/`HA_TOKEN` are ignored.
+- An example that uses a new entity needs it in `reset()` in `src/demo/home.ts`; `tests/unit/demo.test.ts` checks that.
 
 Settings come from `.env.local`, which git ignores:
 - `HA_TOKEN` is embedded in the bundle.
@@ -55,6 +62,7 @@ browser: src/main.ts → src/ha.ts (WebSocket) → src/widgets/ / src/views/brow
   - Theme normalization.
   - Forecast rules.
   - `resolveLinks()`: link targets, default link names and icons, and each subview's `backlinks`/`back`.
+  - `if="…"` conditions are parsed by `build/condition.ts` into `Condition` (or-of-and groups of `Comparison`s) and evaluated in the browser by `src/condition.ts`. `createWidget()` wraps a widget that has one (`conditional()` in `src/widgets/index.ts`): `display: none` while false, still updated while hidden.
 - `build/vite-plugin-dashboard.ts` serves the `virtual:dashboard` module. It bundles the MDI icons the dashboard uses, and writes the rest as 128 on-demand shards to `mdi/`.
 
 **Runtime:**

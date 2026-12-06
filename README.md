@@ -14,6 +14,9 @@ no longer loads.
 
 ![Widgets: clock, weather with forecast, lights, climate, covers, media, sensors](docs/screenshot.png)
 
+**[Try the examples](https://jollierfinbean.github.io/ha-second-wind/)** in your browser. They run
+against a simulated Home Assistant, so the lights, locks and scenes respond as they would at home.
+
 ## Quick start
 
 You need [Node.js](https://nodejs.org/) 22.22+ or 24.15+ and a Home Assistant instance.
@@ -54,6 +57,7 @@ With [just](https://github.com/casey/just) installed, the common commands have s
 | --- | --- |
 | `just setup` | `npm install`, and creates `.env.local` from the example. |
 | `just dev` | Dev server with live reload (modern browsers only). |
+| `just demo [file]` | Dev server against a simulated Home Assistant, no server or token needed. |
 | `just build` | Production build into `dist/`, including the old-browser bundle. |
 | `just build hallway.html dist-hallway` | Builds another dashboard file into another folder. |
 | `just lint` | Flags browser APIs and CSS that old browsers don't support. |
@@ -62,6 +66,7 @@ With [just](https://github.com/casey/just) installed, the common commands have s
 | `just e2e` | Browser tests against a fake Home Assistant. |
 | `just check` | Type-checks, runs the unit tests, builds, and checks that the old-browser bundle is plain ES5 and within its size budget. GitHub Actions runs the same check. |
 | `just preview` | Builds and serves `dist/`. Use this to test on old devices. |
+| `just site` | Builds the example dashboards as demos into `dist-site/` (the GitHub Pages site) and serves it. |
 | `just deploy [target]` | Builds and copies to Home Assistant (see [Deployment](#deployment)). |
 | `just clean` | Removes the build output. |
 
@@ -159,6 +164,36 @@ Widgets flow into a grid of columns. The column count is however many ~220 px co
   <toggle entity="switch.heater" />
 </column>
 ```
+
+### Showing widgets only sometimes
+
+`if="…"` shows a widget only while a condition holds, for example the washing machine while it
+runs, or a warning while a door is open. It works on every widget, `<heading>`, `<row>` and
+`<column>`.
+
+```html
+<sensor entity="sensor.washer_remaining" if="binary_sensor.washing_machine" />
+<heading if="lock.front_door == unlocked">Front door is unlocked</heading>
+<media entity="media_player.tv" if="media_player.tv in playing, paused" />
+<card if="sensor.outdoor_temperature < -15 and binary_sensor.someone_home">Very cold!</card>
+<toggle entity="switch.sauna_light" if="climate.sauna.current_temperature >= 60" />
+```
+
+- An entity alone means "is on".
+- `==` and `!=` compare the state as text. `in a, b` and `not in a, b` match any of several
+  values. Put a value in quotes if it has spaces: `if='weather.home == "partly cloudy"'`.
+- `<`, `>`, `<=` and `>=` compare numbers. They are false for a state that isn't a number, such
+  as `unavailable`.
+- `entity.attribute` (e.g. `climate.sauna.current_temperature`) compares an attribute instead
+  of the state.
+- Join tests with `and` and `or`. `and` binds tighter, and there are no parentheses.
+- A test on an entity or attribute that doesn't exist is false, even with `!=`.
+- A hidden widget takes no space, so the widgets after it move. On a wall tablet that can look
+  jumpy: put conditional widgets at the end of a section or in a row of their own.
+- For more complex conditions, make a
+  [template binary sensor](https://www.home-assistant.io/integrations/template/) in Home
+  Assistant and use it here: `if="binary_sensor.show_sauna"`.
+- Mistakes stop the build with the line number.
 
 ### Widgets
 
@@ -358,6 +393,7 @@ browser:  src/main.ts ── src/ha.ts (WebSocket) ── src/widgets/ (render, 
 | `src/icon-defaults.ts`, `src/icons.ts` | Default icons and SVG rendering. |
 | `src/format.ts`, `src/i18n.ts` | State formatting and translations. |
 | `src/style.css` | All styles. The dark theme is in `:root`. |
+| `src/demo/` | The simulated Home Assistant for the demos. `HA_DEMO=1` builds swap `src/socket.ts` for `src/demo/socket.ts`. |
 
 ### Adding a widget type
 
@@ -391,6 +427,16 @@ options, a factory or an attribute list does not compile.
 
 `npm install` also enables a pre-commit hook (`.githooks/pre-commit`) that runs lint, the type
 check and the unit tests. Dependabot opens weekly pull requests for dependency updates.
+
+### Demo site
+
+`scripts/build-site.ts` builds `dashboard.html` and the dashboards in `examples/` with
+`HA_DEMO=1`, into `dist-site/` with an index page. In a demo build the page talks to a Home
+Assistant simulated in the page (`src/demo/home.ts`) instead of a real one: it has every entity
+the examples use, applies service calls, and changes over time. `HA_URL` and `HA_TOKEN` are
+ignored, so nothing private gets in. The Pages workflow (`.github/workflows/pages.yml`) builds it
+for every pull request and publishes it from `main`. A new example goes in `examples/` and in
+`EXAMPLES` in the script; a unit test fails if the simulated home lacks one of its entities.
 
 The tests run in a modern Chromium, so they can't catch everything iOS 9 lacks. Check bigger
 changes on a real old device with `just preview`.

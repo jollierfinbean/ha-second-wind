@@ -17,6 +17,10 @@ setup:
 dev:
     npm run dev
 
+# Dev server against a simulated Home Assistant: no server or token needed
+demo file=env("HA_DASHBOARD", "dashboard.html"):
+    HA_DEMO=1 HA_URL= HA_TOKEN= HA_DASHBOARD={{ quote(file) }} npx vite --host
+
 # Production build (default: dashboard.html → dist/)
 build file=env("HA_DASHBOARD", "dashboard.html") out="dist":
     HA_DASHBOARD={{ quote(file) }} npx vite build --outDir {{ quote(out) }}
@@ -44,6 +48,11 @@ check:
 # Build and serve dist/, also for testing on old devices
 preview: build
     npm run preview
+
+# Build the example dashboards as demos (the GitHub Pages site) into dist-site/ and serve it
+site:
+    npm run site
+    npx vite preview --outDir dist-site --host
 
 # Build and copy to Home Assistant: a local path or user@host:path (default: HA_DEPLOY)
 deploy target=env("HA_DEPLOY", ""): build

@@ -25,6 +25,6 @@ export function compileDashboard(
     // Widget errors carry "line N: …"; show them like the parser's own "file:N: …".
     const message = (e as Error).message;
     const m = /^line (\d+): ([\s\S]*)$/.exec(message);
-    throw new Error(m ? fileName + ":" + m[1] + ": " + m[2] : fileName + " → " + message);
+    throw new Error(m ? fileName + ":" + m[1] + ": " + m[2] : fileName + " → " + message, { cause: e });
   }
 }

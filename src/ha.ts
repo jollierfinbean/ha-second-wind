@@ -1,6 +1,7 @@
 // Home Assistant WebSocket API client.
 // https://developers.home-assistant.io/docs/api/websocket
 import { t } from "./i18n.ts";
+import { openSocket } from "./socket.ts";
 import type { ForecastItem, HassEntity, ServiceData } from "./types.ts";
 
 export type StatusKind = "" | "ok" | "wait" | "err";
@@ -222,7 +223,7 @@ export class HAConnection {
 
     var ws: WebSocket;
     try {
-      ws = new WebSocket(wsUrlFrom(this.url));
+      ws = openSocket(wsUrlFrom(this.url));
     } catch (e) {
       this.onStatus("err", t("err.invalidUrl", (e as Error).message));
       return;

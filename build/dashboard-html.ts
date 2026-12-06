@@ -37,7 +37,7 @@ const NUMBER_ATTRS = ["width", "height", "columns", "digits", "step", "count"];
 
 // Allowed attributes per tag, so typos (widht="2") fail the build instead of being ignored.
 // "data" also allows data-* attributes.
-const COMMON = ["name", "icon", "width", "height"] as const;
+const COMMON = ["name", "icon", "width", "height", "if"] as const;
 const ENTITY = [...COMMON, "entity"] as const;
 const WIDGET_ATTRS = {
   entity: ENTITY, toggle: ENTITY, cover: ENTITY, lock: ENTITY, media: ENTITY, sun: ENTITY,
@@ -50,11 +50,11 @@ const WIDGET_ATTRS = {
   action: [...COMMON, "entity", "service", "label", "data"],
   link: [...COMMON, "to", "href", "entity"],
   entities: [...COMMON, "title"],
-  heading: ["text"],
+  heading: ["text", "if"],
   clock: [...COMMON, "seconds", "date"],
   card: [...COMMON, "digits"],
   // <row> and <column>
-  stack: ["width", "height"],
+  stack: ["width", "height", "if"],
 } as const satisfies WidgetFields;
 
 const ALLOWED_ATTRS: Record<string, readonly string[] | undefined> = {

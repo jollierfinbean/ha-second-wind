@@ -331,23 +331,27 @@ for settings: server, token and theme.
 ## How it works
 
 ```
-dashboard.html ──build──▶ dashboard-html.ts (parse tags, check attributes)
-                          src/config.ts     (validate, normalize)
+dashboard.html ──build──▶ build/dashboard-html.ts (parse tags, check attributes)
+                          build/normalize.ts      (validate, normalize)
                           └─▶ virtual:dashboard (plain data in the JS bundle)
 
-browser:  src/main.ts ── src/ha.ts (WebSocket) ── src/widgets.ts (render, update on state changes)
+browser:  src/main.ts ── src/ha.ts (WebSocket) ── src/widgets/ (render, update on state changes)
 ```
+
+`build/` runs in Node at build time; `src/` runs in the browser.
 
 | File | Purpose |
 | --- | --- |
-| `dashboard-html.ts` | Turns `dashboard.html` into data. Lists the allowed tags and attributes. |
-| `src/types.ts` | Shared types: the dashboard config, widget configs, Home Assistant states. |
-| `src/config.ts` | Validates widgets, sizes, themes and templates. |
-| `vite-plugin-dashboard.ts` | Provides the `virtual:dashboard` module, bundles icons, writes `mdi/` shards. |
-| `src/widgets.ts` | Every widget type (`FACTORIES`). |
+| `build/dashboard-html.ts` | Turns `dashboard.html` into data. Lists the allowed tags and attributes. |
+| `build/normalize.ts` | Validates widgets, sizes, themes, links and templates. |
+| `build/vite-plugin-dashboard.ts` | Provides the `virtual:dashboard` module, bundles icons, writes `mdi/` shards. |
+| `src/types.ts` | Shared types: the dashboard config, the options of each widget type, Home Assistant states. |
+| `src/main.ts` | Entry point: app state, connecting, rendering the current view. |
+| `src/settings.ts`, `src/navigation.ts`, `src/storage.ts` | Settings panel, views and tabs, per-device settings. |
+| `src/widgets/` | Every widget type. `index.ts` maps type names to factories (`FACTORIES`). |
 | `src/widget-types.ts` | Widget type names and the default widget per domain. |
 | `src/layout.ts` | Grid columns, spans and text fitting. |
-| `src/ha.ts` | WebSocket client: auth, states, services, subscriptions, heartbeat, reconnect. |
+| `src/ha.ts` | WebSocket client: auth, states, services, subscriptions, heartbeat, reconnect. Typed commands and events. |
 | `src/themes.ts`, `src/theme.ts` | Theme definitions and runtime switching. |
 | `src/icon-defaults.ts`, `src/icons.ts` | Default icons and SVG rendering. |
 | `src/format.ts`, `src/i18n.ts` | State formatting and translations. |
@@ -355,15 +359,17 @@ browser:  src/main.ts ── src/ha.ts (WebSocket) ── src/widgets.ts (render
 
 ### Adding a widget type
 
-1. Write a factory in `src/widgets.ts`. It returns `{ el, entities, update(changedId), destroy? }`.
-   `entityWidget(cfg, ctx, setup)` handles the header, icon, name and state for you. Then
-   register the factory in `FACTORIES`.
-2. Add the type name to `WIDGET_TYPES` in `src/widget-types.ts`.
-3. List its attributes in `ALLOWED_ATTRS` in `dashboard-html.ts`, add them to `WidgetConfig` in
-   `src/types.ts`, and validate them in `src/config.ts` if needed.
-4. Add any UI text to both languages in `src/i18n.ts`.
+1. Add the type name to `WIDGET_TYPES` in `src/widget-types.ts`.
+2. Add its options to `WidgetOptions` in `src/types.ts`.
+3. List its attributes in `WIDGET_ATTRS` in `build/dashboard-html.ts`, and validate them in
+   `build/normalize.ts` if needed.
+4. Write a factory in `src/widgets/` and register it in `FACTORIES` in `src/widgets/index.ts`. It
+   gets the type's own config (`Cfg<"name">`) and returns `{ el, entities, update(changedId), destroy? }`.
+   `entityWidget(cfg, ctx, setup)` handles the header, icon, name and state for you.
+5. Add any UI text to both languages in `src/i18n.ts`.
 
-The tag name is the type name.
+The tag name is the type name. `just typecheck` tells you what is still missing: a type without
+options, a factory or an attribute list does not compile.
 
 ### Old-browser rules
 
@@ -376,7 +382,7 @@ The page has to run on iOS 9 Safari, so the runtime code (`src/`) follows some r
 - CSS has no flex `gap`, and grid only inside `@supports` with a flexbox fallback. Colours are CSS
   variables listed in `src/themes.ts`.
 
-`just lint` checks most of these: `eslint-plugin-compat` and `stylelint-no-unsupported-browser-features` compare APIs and CSS with the `browserslist` in `package.json`, and `eslint.config.js` bans the DOM methods those tools can't see. CI runs it on every push.
+`just lint` checks most of these, along with type-aware TypeScript rules (floating promises, unsafe `any`): `eslint-plugin-compat` and `stylelint-no-unsupported-browser-features` compare APIs and CSS with the `browserslist` in `package.json`, and `eslint.config.js` bans the DOM methods those tools can't see. CI runs it on every push.
 
 The build enforces the rest:
 - `@vitejs/plugin-legacy` builds a separate bundle for old browsers.

@@ -32,38 +32,45 @@ Settings come from `.env.local`, which git ignores:
 ## Architecture
 
 ```
-dashboard.html → dashboard-html.ts → src/config.ts normalize()
-              → vite-plugin-dashboard.ts → virtual:dashboard {config, server, token, icons}
-browser: src/main.ts → src/ha.ts (WebSocket) → src/widgets.ts / src/views/browser.ts
+dashboard.html → build/dashboard-html.ts → build/normalize.ts normalize()
+              → build/vite-plugin-dashboard.ts → virtual:dashboard {config, server, token, icons}
+browser: src/main.ts → src/ha.ts (WebSocket) → src/widgets/ / src/views/browser.ts
 ```
 
+`build/` is Node code that runs at build time; `src/` is browser code.
+
 **Build-time compilation:**
-- `dashboard-html.ts` parses the tags with htmlparser2.
-  - `ALLOWED_ATTRS` is the allowlist of tags and attributes.
+- `build/dashboard-html.ts` parses the tags with htmlparser2.
+  - `WIDGET_ATTRS` lists each widget tag's attributes; `satisfies WidgetFields` makes them match `WidgetOptions`. `ALLOWED_ATTRS` adds the non-widget tags.
   - `NUMBER_ATTRS` and `BOOLEAN_ATTRS` handle attribute types.
-- `src/config.ts` validates and normalizes the parsed tags. It runs at build time, so the browser gets only plain data.
+- `build/normalize.ts` validates and normalizes the parsed tags, so the browser gets only plain data.
   - Theme normalization.
   - Forecast rules.
   - `resolveLinks()`: link targets, default link names and icons, and each subview's `backlinks`/`back`.
-- `vite-plugin-dashboard.ts` serves the `virtual:dashboard` module. It bundles the MDI icons the dashboard uses, and writes the rest as 128 on-demand shards to `mdi/`.
+- `build/vite-plugin-dashboard.ts` serves the `virtual:dashboard` module. It bundles the MDI icons the dashboard uses, and writes the rest as 128 on-demand shards to `mdi/`.
 
 **Runtime:**
-- `src/main.ts` handles views and tabs (hash routing), subview back navigation (`previousPath`, `backTarget`), the settings/login panel, the status banner and theme selection.
-- `src/ha.ts` is the WebSocket client:
+- `src/main.ts` is the composition root: app state (states, mounted widgets, connection), the `WidgetContext`, the status banner, connecting and rendering the current view.
+  - `src/navigation.ts`: view lookup from the hash, the tab bar, subview back targets (`backTarget`, using `previousPath`).
+  - `src/settings.ts`: the settings/login panel and theme picker; talks to main.ts through callbacks.
+  - `src/storage.ts`: guarded localStorage and its keys.
+  - `src/theme.ts`: `createTheme()` returns a controller (`setMode`, `stateChanged`).
+- `src/ha.ts` is the WebSocket client. Commands and their results/events are typed (`HassCommand`, `CommandResults`, `SubscriptionEvents`), so `send()` and `subscribe()` return the right shapes.
   - auth, then `subscribe_events state_changed` (sent before `get_states`), then `get_states`.
   - Persistent subscriptions (e.g. `weather/subscribe_forecast`) are kept in a shared `subs` array and replayed on reconnect.
   - Heartbeat: a ping every 30s; no pong within 10s means a reconnect.
   - `unreachableHelp()` explains certificate and old-device problems.
 - **Widgets:**
-  - Each type is a factory in `FACTORIES` in `src/widgets.ts` that returns `{el, entities, update(changedId), destroy?}`.
+  - Each type is a factory in `FACTORIES` in `src/widgets/index.ts` that returns `{el, entities, update(changedId), destroy?}`. The factories live in `src/widgets/` (`base.ts`: frame and `entityWidget`; `entity.ts`, `weather.ts`, `cards.ts`).
   - `entityWidget(cfg, ctx, setup)` provides the standard card head, icon, name and state.
   - The tag name is the widget type.
   - Auto views (`type="auto"`, optionally limited with `domains=`) are rendered by `src/views/browser.ts`.
-- **Adding a widget type** touches four files:
-  1. Add the factory to `FACTORIES` in `src/widgets.ts`.
-  2. Add the name to `WIDGET_TYPES` in `src/widget-types.ts`. `DOMAIN_WIDGET` sets the default widget per domain.
-  3. Add its attributes to `ALLOWED_ATTRS` in `dashboard-html.ts`, and validation to `src/config.ts`.
-  4. Add UI strings for both `en` and `fi` in `src/i18n.ts`.
+- **Adding a widget type** (the compiler flags each missing step):
+  1. Add the name to `WIDGET_TYPES` in `src/widget-types.ts`. `DOMAIN_WIDGET` sets the default widget per domain.
+  2. Add its options to `WidgetOptions` in `src/types.ts`.
+  3. Add its attributes to `WIDGET_ATTRS` in `build/dashboard-html.ts`, and validation to `build/normalize.ts`.
+  4. Add the factory to `src/widgets/` and `FACTORIES`.
+  5. Add UI strings for both `en` and `fi` in `src/i18n.ts`.
 - **Themes:**
   - `src/themes.ts` defines the theme variables (`THEME_VARS`). `src/theme.ts` writes them inline on `<html>`.
   - The modes `auto` (from `prefers-color-scheme`) and `sun` (from `sun.sun`) switch themes at runtime.
@@ -72,8 +79,12 @@ browser: src/main.ts → src/ha.ts (WebSocket) → src/widgets.ts / src/views/br
 
 ## TypeScript
 
-- Two projects: `tsconfig.app.json` (browser code in `src/`, DOM types, no Node) and `tsconfig.node.json` (`vite.config.ts`, `vite-plugin-dashboard.ts`, `dashboard-html.ts`, `scripts/`, Node types, no DOM). The build-time project also checks the pure `src/` modules it imports (`config`, `types`, `themes`, `widget-types`, `icon-defaults`, `icon-shards`), so those must not use the DOM.
-- Shared shapes live in `src/types.ts`: `DashboardConfig`, `ViewConfig`, `WidgetConfig` (one interface with optional per-type fields), `HassEntity`, and `RawNode` (parser output, `unknown` values that `src/config.ts` validates). `Widget` and `WidgetContext` are in `src/widgets.ts`. A new tag attribute goes in `ALLOWED_ATTRS` and in `WidgetConfig`.
+- Two projects: `tsconfig.app.json` (browser code in `src/`, DOM types, no Node) and `tsconfig.node.json` (`vite.config.ts`, `build/`, `scripts/`, Node types, no DOM). The build-time project also checks the pure `src/` modules it imports (`types`, `themes`, `widget-types`, `icon-defaults`, `icon-shards`), so those must not use the DOM.
+- Strict mode plus `noUncheckedIndexedAccess`, `exactOptionalPropertyTypes` and `noImplicitReturns`. Indexing gives `T | undefined`: check the value, or use `each()` from `src/dom.ts` for NodeLists. ESLint also runs typescript-eslint's type-checked rules (no floating promises, no unsafe `any`).
+- Shared shapes live in `src/types.ts`: `DashboardConfig`, `ViewConfig`, `Views` (non-empty), `HassEntity`, and `RawNode` (parser output, `unknown` values that `build/normalize.ts` validates).
+  - `WidgetOptions` maps each widget type to its options; `WidgetConfig` is the discriminated union over `type`, and `WidgetConfigOf<K>` (`Cfg<K>` in widgets) one member. `FACTORIES` is typed `{ [K in WidgetType]: Factory<K> }`, so each factory gets exactly its own config.
+  - `Widget` and `WidgetContext` are in `src/widgets/base.ts`.
+  - A new tag attribute goes in `WidgetOptions` and `WIDGET_ATTRS`.
 - Imports use `.ts` extensions, and types are imported with `import type` (`verbatimModuleSyntax`). Node runs `scripts/check-es5.ts` directly (type stripping), so no enums or other syntax that needs a compiler.
 - `t()` in `src/i18n.ts` only accepts known keys (`MessageKey`, from the English strings). For keys built at runtime, narrow with `hasKey()` first. A Finnish key that English lacks is a type error.
 

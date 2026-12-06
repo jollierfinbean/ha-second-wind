@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<title>Home Assistant</title>
+</head>
+<body>
+<div id="corner">
+  <span id="dot" class="dot"></span>
+  <button id="settingsBtn" class="icon" data-i18n-title="settings.title" title="Settings"></button>
+</div>
+<div id="banner" class="hidden"></div>
+
+<main>
+  <nav id="tabs" class="hidden"></nav>
+
+  <section id="login" class="hidden">
+    <h2 id="loginTitle">Connect</h2>
+    <p data-i18n-html="login.help"></p>
+    <label for="urlInput" data-i18n="login.url">URL</label>
+    <input id="urlInput" type="url">
+    <label for="tokenInput" data-i18n="login.token">Access token</label>
+    <input id="tokenInput" type="password" placeholder="eyJ0eXAiOiJKV1Qi...">
+    <div id="embeddedNote" class="note hidden" data-i18n="settings.embedded"></div>
+    <label for="themeSelect" data-i18n="settings.theme">Theme</label>
+    <select id="themeSelect"></select>
+    <div id="loginErr" class="err-msg"></div>
+    <div class="buttons">
+      <button id="connectBtn" data-i18n="login.connect">Connect</button>
+      <button id="forgetBtn" class="hidden" data-i18n="login.forget">Forget token on this device</button>
+      <button id="closeBtn" class="hidden" data-i18n="settings.close">Close</button>
+    </div>
+  </section>
+
+  <section id="dashboard" class="hidden">
+    <div id="content"></div>
+  </section>
+</main>
+
+<script type="module" src="./src/main.js"></script>
+</body>
+</html>

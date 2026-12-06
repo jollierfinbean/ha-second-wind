@@ -1,0 +1,487 @@
+/*
+ * Targets iOS 9+ and Android 4.4+. Therefore:
+ *  - no flex gap (Safari 14.1+) → spacing with margins
+ *  - grid only behind @supports, with a flexbox fallback (widths come from src/layout.js)
+ *  - colours are CSS variables (themes, src/themes.js); PostCSS adds static fallbacks with the
+ *    dark values below for browsers without variables
+ */
+
+/* ---------- Theme variables: the dark theme (other themes override these inline) ---------- */
+:root {
+  --bg: #0f1216;
+  --bg-glow: rgba(76, 158, 255, .09);
+  --card: #1a1e25;
+  --card-border: rgba(255, 255, 255, .05);
+  --shadow: 0 1px 2px rgba(0, 0, 0, .35), 0 6px 18px rgba(0, 0, 0, .18);
+  --radius: 16px;
+  --text: #e9ecf1;
+  --muted: #8b94a3;
+  --faint: #5b6472;
+  --control: #262b34;
+  --control-active: #313844;
+  --track: #3a414c;
+  --badge: rgba(255, 255, 255, .06);
+  --accent: #4c9eff;
+  --accent-soft: rgba(76, 158, 255, .16);
+  --light: #ffc845;
+  --light-soft: rgba(255, 200, 69, .16);
+  --heat: #ff8a4c;
+  --heat-soft: rgba(255, 138, 76, .16);
+  --cover: #a98bff;
+  --cover-soft: rgba(169, 139, 255, .16);
+  --media: #36cfb3;
+  --media-soft: rgba(54, 207, 179, .16);
+  --alert: #ff6b6b;
+  --alert-soft: rgba(255, 107, 107, .16);
+  --ok: #46cf7b;
+  --err: #ff6b6b;
+  --warn: #ffc845;
+}
+
+* { box-sizing: border-box; }
+html {
+  -webkit-text-size-adjust: 100%;
+  -webkit-tap-highlight-color: rgba(0, 0, 0, 0);
+  background: var(--bg);
+}
+body {
+  margin: 0;
+  min-height: 100vh;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Helvetica, Arial, sans-serif;
+  font-size: 15px;
+  color: var(--text);
+  background: var(--bg);
+  background-image: radial-gradient(circle at 50% -10%, var(--bg-glow), rgba(0, 0, 0, 0) 60%);
+  background-repeat: no-repeat;
+  -webkit-font-smoothing: antialiased;
+}
+.theme-light { color-scheme: light; }
+.theme-dark, .theme-black { color-scheme: dark; }
+
+/* ---------- Form controls ---------- */
+input, select, button {
+  font: inherit;
+  font-size: 16px; /* < 16px makes iOS zoom into the field */
+  color: var(--text);
+  background: var(--control);
+  border: 1px solid transparent;
+  border-radius: 10px;
+  padding: 8px 12px;
+  -webkit-appearance: none;
+  appearance: none;
+  outline: none;
+}
+input:focus, select:focus { border-color: var(--accent); }
+button {
+  cursor: pointer;
+  font-weight: 500;
+  border-radius: 999px;
+  padding: 6px 14px;
+  -webkit-transition: background-color .15s;
+  transition: background-color .15s;
+}
+button:active { background: var(--control-active); }
+select {
+  padding-right: 32px;
+  background-image: linear-gradient(45deg, rgba(0, 0, 0, 0) 50%, var(--muted) 50%), linear-gradient(135deg, var(--muted) 50%, rgba(0, 0, 0, 0) 50%);
+  background-position: calc(100% - 17px) 50%, calc(100% - 12px) 50%;
+  background-size: 5px 5px, 5px 5px;
+  background-repeat: no-repeat;
+}
+
+main { padding: 12px 12px 72px; max-width: 1600px; margin: 0 auto; } /* bottom: room above #banner */
+
+/* ---------- Corner: status dot + settings ---------- */
+#corner {
+  position: fixed;
+  top: 8px;
+  right: 8px;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  opacity: .5;
+  -webkit-transition: opacity .2s;
+  transition: opacity .2s;
+}
+#corner:hover { opacity: 1; }
+#settingsBtn { background: transparent; padding: 6px; color: var(--muted); }
+#settingsBtn svg.mdi { width: 20px; height: 20px; }
+.dot { width: 8px; height: 8px; border-radius: 50%; background: var(--faint); margin: 0 4px; flex: 0 0 auto; }
+.dot.ok { background: var(--ok); }
+.dot.err { background: var(--err); }
+.dot.wait { background: var(--warn); }
+
+/* Connection problems only. */
+#banner {
+  position: fixed;
+  left: 50%;
+  bottom: 16px;
+  z-index: 10;
+  -webkit-transform: translateX(-50%);
+  transform: translateX(-50%);
+  background: var(--card);
+  border: 1px solid var(--card-border);
+  border-radius: 999px;
+  padding: 9px 18px;
+  font-size: 14px;
+  white-space: nowrap;
+  box-shadow: 0 8px 30px rgba(0, 0, 0, .35);
+}
+#banner:before {
+  content: "";
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  margin-right: 8px;
+  vertical-align: 1px;
+  background: var(--warn);
+}
+#banner.err:before { background: var(--err); }
+#banner.has-detail { cursor: pointer; }
+.banner-more { margin-left: 10px; color: var(--accent); font-weight: 600; }
+
+/* ---------- Tabs ---------- */
+#tabs {
+  display: flex;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  margin: 0 64px 12px 0; /* room for #corner */
+}
+.tab {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  padding: 7px 14px;
+  margin-right: 4px;
+  border-radius: 999px;
+  color: var(--muted);
+  text-decoration: none;
+  white-space: nowrap;
+  font-weight: 500;
+  -webkit-transition: background-color .15s, color .15s;
+  transition: background-color .15s, color .15s;
+}
+.tab.active { color: var(--text); background: var(--control); }
+/* Subview: back button + title instead of tabs. */
+#tabs.subview-bar { align-items: center; }
+.tab.back { color: var(--text); background: var(--control); }
+.subview-title { margin-left: 12px; font-size: 18px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* Link cards: chevron on the right. */
+.link-chevron { color: var(--faint); }
+.link-card:active .link-chevron { color: var(--accent); }
+.tab .icon { margin-right: 6px; }
+.tab .icon svg.mdi { width: 18px; height: 18px; }
+
+/* ---------- Settings / login panel ---------- */
+#login {
+  max-width: 440px;
+  margin: 48px auto;
+  background: var(--card);
+  border: 1px solid var(--card-border);
+  box-shadow: var(--shadow);
+  padding: 28px;
+  border-radius: var(--radius);
+}
+#login h2 { margin: 0 0 8px; font-size: 22px; font-weight: 600; }
+#login label { display: block; font-size: 13px; font-weight: 600; color: var(--muted); margin-bottom: 6px; }
+#login input, #login select { display: block; width: 100%; margin-bottom: 16px; }
+#login p { color: var(--muted); font-size: 14px; line-height: 1.5; margin: 0 0 20px; }
+#login .buttons button { margin: 0 8px 8px 0; }
+#connectBtn { background: var(--accent); color: #fff; }
+.note { color: var(--muted); font-size: 13px; margin: -8px 0 16px; }
+.err-msg { color: var(--err); font-size: 14px; line-height: 1.45; min-height: 1em; margin-bottom: 12px; white-space: pre-line; }
+
+/* ---------- Auto view ---------- */
+.toolbar { display: flex; flex-wrap: wrap; margin: 0 -5px 6px; }
+.toolbar input, .toolbar select { margin: 0 5px 8px; }
+.toolbar input { flex: 1 1 200px; min-width: 0; }
+h3 {
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: .08em;
+  margin: 22px 2px 10px;
+}
+
+/* ---------- Grid ---------- */
+/* Flexbox fallback: widths and min-heights are set inline by layout.js. */
+.grid { display: flex; flex-wrap: wrap; margin: -5px; }
+.grid > * { margin: 5px; min-width: 0; }
+
+/* Grid where supported (iOS 10.3+, Chrome 57+). Columns and spans are set inline by layout.js. */
+@supports (display: grid) {
+  .grid { display: grid; grid-gap: 10px; margin: 0; }
+  .grid > * { margin: 0; }
+}
+
+/* ---------- Cards ---------- */
+.card {
+  position: relative;
+  background: var(--card);
+  border: 1px solid var(--card-border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  -webkit-transition: -webkit-transform .12s ease, background-color .2s;
+  transition: transform .12s ease, background-color .2s;
+}
+.card.clickable { cursor: pointer; -webkit-user-select: none; user-select: none; }
+.card.clickable:active { -webkit-transform: scale(.97); transform: scale(.97); }
+.card.unavailable, .card.missing { opacity: .5; }
+.card.error { border-color: var(--err); }
+.card.error .state { color: var(--err); white-space: normal; }
+
+.card .head { display: flex; align-items: center; min-width: 0; }
+.card .titles { flex: 1 1 auto; min-width: 0; }
+.card .name { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.card .state {
+  font-size: 13px;
+  color: var(--muted);
+  margin-top: 2px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  -webkit-transition: color .2s;
+  transition: color .2s;
+}
+.card .state:empty { display: none; }
+.card .head-actions { flex: 0 0 auto; margin-left: 10px; display: flex; align-items: center; }
+.card .head-actions:empty { display: none; }
+.card .body { flex: 1 1 auto; margin-top: 10px; }
+.card .body:empty, .card > .body:first-child { margin-top: 0; }
+.card .actions { display: flex; flex-wrap: wrap; justify-content: flex-end; margin: 10px -3px -3px 0; }
+.card .actions:empty { display: none; }
+.card .actions button { margin: 3px; padding: 6px 14px; font-size: 14px; }
+.card .actions .icon-button { padding: 6px 10px; line-height: 0; }
+.icon-button svg.mdi { width: 20px; height: 20px; }
+
+/* ---------- Icons and badges ---------- */
+.icon { display: inline-block; line-height: 1; }
+.icon svg.mdi { display: block; width: 22px; height: 22px; fill: currentColor; }
+.badge {
+  flex: 0 0 auto;
+  width: 40px;
+  height: 40px;
+  margin-right: 12px;
+  border-radius: 50%;
+  background: var(--badge);
+  color: var(--muted);
+  font-size: 20px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  -webkit-transition: background-color .2s, color .2s;
+  transition: background-color .2s, color .2s;
+}
+.badge:empty { display: none; }
+.badge.small { width: 32px; height: 32px; margin-right: 10px; font-size: 16px; }
+.badge.small svg.mdi { width: 18px; height: 18px; }
+
+/* "On" colours by domain: generic accent, lights amber, climate orange, covers violet,
+   media teal, unlocked locks red. */
+.on .badge { background: var(--accent-soft); color: var(--accent); }
+.card.on .state, .list-row.on .state { color: var(--accent); }
+.on .switch { background: var(--accent); }
+
+.d-light.on .badge { background: var(--light-soft); color: var(--light); }
+.card.d-light.on .state, .list-row.d-light.on .state { color: var(--light); }
+.d-light.on .switch { background: var(--light); }
+
+.d-climate.on .badge { background: var(--heat-soft); color: var(--heat); }
+.card.d-climate.on .state, .list-row.d-climate.on .state { color: var(--heat); }
+
+.d-cover.on .badge { background: var(--cover-soft); color: var(--cover); }
+.card.d-cover.on .state, .list-row.d-cover.on .state { color: var(--cover); }
+
+.d-media_player.on .badge { background: var(--media-soft); color: var(--media); }
+.card.d-media_player.on .state, .list-row.d-media_player.on .state { color: var(--media); }
+
+.d-lock.on .badge { background: var(--alert-soft); color: var(--alert); }
+.card.d-lock.on .state, .list-row.d-lock.on .state { color: var(--alert); }
+
+/* Static cards (sensors, weather, sun) do not light up. */
+.d-sensor .badge, .d-weather .badge, .d-sun .badge { background: var(--badge); color: var(--muted); }
+.card.d-sensor .state, .card.d-weather .state, .card.d-sun .state { color: var(--muted); }
+
+/* ---------- Big values (sensor, weather, clock) ---------- */
+.card .big {
+  font-size: 34px;
+  font-weight: 300;
+  line-height: 1.15;
+  letter-spacing: -.01em;
+  white-space: nowrap;
+  overflow: hidden;
+}
+.card .details { color: var(--muted); font-size: 14px; margin-top: 4px; }
+.card.clock { justify-content: center; text-align: center; }
+.card.clock .body { margin-top: 0; }
+.card.clock .big { font-size: 48px; font-weight: 200; letter-spacing: -.02em; }
+
+/* Taller cards (height: 2+): centre the body and scale big values up. */
+.card.h-2 .body, .card.h-3 .body, .card.h-4 .body {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+.card.list .body { justify-content: flex-start; }
+/* A one-row sensor stretched by a taller neighbour: keep the value at the bottom. */
+.card.d-sensor .body { display: flex; flex-direction: column; justify-content: flex-end; }
+.card.h-2 .big { font-size: 52px; }
+.card.h-3 .big { font-size: 68px; }
+.card.h-4 .big { font-size: 84px; }
+.card.clock.h-2 .big { font-size: 76px; }
+.card.clock.h-3 .big { font-size: 100px; }
+.card.clock.h-4 .big { font-size: 124px; }
+.card.h-2 .details, .card.h-3 .details, .card.h-4 .details { font-size: 16px; }
+
+/* ---------- Forecast ---------- */
+/* One fixed-height line: items that do not fit wrap to a second line, which is clipped. */
+.forecast { display: flex; flex-wrap: wrap; height: 104px; overflow: hidden; margin: 0 -4px; }
+.card .details + .forecast { margin-top: 16px; }
+.fc {
+  flex: 1 0 48px;
+  height: 104px;
+  padding: 0 2px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  font-size: 14px;
+  white-space: nowrap;
+}
+.fc-label { color: var(--muted); font-size: 12px; font-weight: 600; }
+.fc-icon { margin: 6px 0 5px; color: var(--muted); }
+.fc-icon svg.mdi { width: 28px; height: 28px; }
+.fc-temp { font-weight: 600; }
+.fc-low { color: var(--muted); font-size: 13px; }
+.fc-low:empty { display: none; }
+.fc-precip { color: var(--accent); font-size: 11px; font-weight: 600; }
+.fc.night .fc-label { color: var(--faint); }
+/* Condition colours: sun yellow, rain and snow blue, thunder orange. */
+.c-sunny .fc-icon, .c-partlycloudy .fc-icon { color: var(--light); }
+.c-rainy .fc-icon, .c-pouring .fc-icon, .c-snowy .fc-icon, .c-snowy-rainy .fc-icon, .c-hail .fc-icon { color: var(--accent); }
+.c-lightning .fc-icon, .c-lightning-rainy .fc-icon, .c-exceptional .fc-icon { color: var(--heat); }
+.fc-none { color: var(--muted); font-size: 14px; }
+.card.forecast-card .state { color: var(--muted); }
+
+/* ---------- Sun ---------- */
+/* The hero icon replaces the badge and header state (kept for "entity not found"). */
+.card.d-sun:not(.missing) .badge, .card.d-sun:not(.missing) .head .state { display: none; }
+.card .sun-body { display: flex; flex-direction: row; align-items: center; }
+.card .hero { flex: 0 0 auto; margin-right: 14px; color: var(--muted); }
+.card .hero svg.mdi { width: 52px; height: 52px; }
+.card.day .hero { color: var(--light); }
+.card .sun-state { font-size: 20px; font-weight: 400; }
+.card.d-sun .details { margin-top: 2px; }
+/* Taller: icon centred above the text, and much bigger. */
+.card.h-2 .sun-body, .card.h-3 .sun-body, .card.h-4 .sun-body { flex-direction: column; justify-content: center; text-align: center; }
+.card.h-2 .hero, .card.h-3 .hero, .card.h-4 .hero { margin: 0 0 10px; }
+.card.h-2 .hero svg.mdi { width: 96px; height: 96px; }
+.card.h-3 .hero svg.mdi { width: 140px; height: 140px; }
+.card.h-4 .hero svg.mdi { width: 180px; height: 180px; }
+.card.h-2 .sun-state, .card.h-3 .sun-state, .card.h-4 .sun-state { font-size: 24px; }
+
+/* ---------- Stacks: <row> / <column>. No flex gap on old browsers → margins. ---------- */
+.stack { display: flex; min-width: 0; }
+.stack.column { flex-direction: column; }
+.stack > * { min-width: 0; }
+.stack.row > * + * { margin-left: 10px; }
+.stack.column > * + * { margin-top: 10px; }
+
+/* ---------- Free-form HTML cards ---------- */
+.card.html-card .body { line-height: 1.45; }
+.card.html-card .big { display: block; }
+.card.html-card .muted { color: var(--muted); }
+.card.html-card img { max-width: 100%; border-radius: 10px; }
+
+/* ---------- entities list ---------- */
+.card.list .body { margin: 10px -14px -14px; }
+.card.list > .body:first-child { margin-top: -14px; }
+.card.list > .body:first-child .list-row:first-child { border-top: 0; }
+.list-row {
+  display: flex;
+  align-items: center;
+  padding: 8px 14px;
+  border-top: 1px solid var(--card-border);
+  -webkit-transition: background-color .15s;
+  transition: background-color .15s;
+}
+.list-row .name { flex: 1 1 auto; min-width: 0; margin-right: 8px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.list-row .state { color: var(--muted); font-size: 14px; text-align: right; white-space: nowrap; }
+.list-row.missing { opacity: .5; }
+.list-row.clickable { cursor: pointer; }
+.list-row.clickable:active { background: var(--control); }
+
+/* ---------- Section headings ---------- */
+.widget-heading {
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: .08em;
+  padding: 14px 2px 0;
+}
+
+/* ---------- Brightness slider ---------- */
+.slider {
+  display: block;
+  width: 100%;
+  margin: 2px 0 0;
+  padding: 0;
+  height: 30px;
+  background: transparent;
+  border: none;
+  border-radius: 0;
+  -webkit-appearance: none;
+  appearance: none;
+}
+.slider:focus { border: none; }
+.slider::-webkit-slider-runnable-track { height: 8px; border-radius: 4px; background: var(--track); }
+.slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 24px;
+  height: 24px;
+  margin-top: -8px;
+  border-radius: 50%;
+  background: #fff;
+  border: none;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, .4);
+}
+.slider::-moz-range-track { height: 8px; border-radius: 4px; background: var(--track); }
+.slider::-moz-range-progress { height: 8px; border-radius: 4px; background: var(--light); }
+.slider::-moz-range-thumb { width: 24px; height: 24px; border-radius: 50%; background: #fff; border: none; box-shadow: 0 1px 4px rgba(0, 0, 0, .4); }
+
+/* ---------- Switch (visual only; the card is the tap target) ---------- */
+.switch {
+  position: relative;
+  display: block;
+  width: 46px;
+  height: 28px;
+  border-radius: 14px;
+  background: var(--track);
+  -webkit-transition: background-color .2s;
+  transition: background-color .2s;
+}
+.switch:after {
+  content: "";
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, .3);
+  -webkit-transition: -webkit-transform .2s ease;
+  transition: transform .2s ease;
+}
+.switch.on:after { -webkit-transform: translateX(18px); transform: translateX(18px); }
+
+.empty { color: var(--muted); text-align: center; padding: 48px; }
+.hidden { display: none !important; }

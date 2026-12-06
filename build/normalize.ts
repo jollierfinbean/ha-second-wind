@@ -2,11 +2,11 @@
 // Runs at build time (vite-plugin-dashboard.ts) on the output of dashboard-html.ts, so mistakes fail
 // the build with a clear message instead of showing up on a wall-mounted tablet.
 // Pure code: no DOM, no i18n (errors are for the developer, in English).
-import { WIDGET_TYPES, isWidgetType, isEntityType, widgetTypeFor } from "./widget-types.ts";
-import { THEME_VARS, isThemeVar, isThemeMode, isBuiltinTheme, type ThemeVars } from "./themes.ts";
+import { WIDGET_TYPES, isWidgetType, isEntityType, widgetTypeFor } from "../src/widget-types.ts";
+import { THEME_VARS, isThemeVar, isThemeMode, isBuiltinTheme, type ThemeVars } from "../src/themes.ts";
 import type {
   CustomTheme, DashboardConfig, EntityItem, ForecastType, Language, RawNode, ViewConfig, WidgetConfig,
-} from "./types.ts";
+} from "../src/types.ts";
 
 export var MAX_SPAN = 12;
 var LANGUAGES: readonly Language[] = ["en", "fi"];

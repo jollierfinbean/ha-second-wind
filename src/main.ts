@@ -11,7 +11,7 @@ import { UI_ICONS } from "./icon-defaults.ts";
 import { createTheme } from "./theme.ts";
 import type { HassEntity, ViewConfig } from "./types.ts";
 
-// Compiled from dashboard.html at build time (vite-plugin-dashboard.ts).
+// Compiled from dashboard.html at build time (build/vite-plugin-dashboard.ts).
 var config = dashboard.config;
 var LS_URL = "ha_url";
 var LS_TOKEN = "ha_token";

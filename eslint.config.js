@@ -27,7 +27,7 @@ export default defineConfig(
 
   // Build-time code and config files run in Node.
   {
-    files: ["*.js", "*.ts", "scripts/**/*.ts"],
+    files: ["*.js", "*.ts", "build/**/*.ts", "scripts/**/*.ts"],
     languageOptions: { globals: globals.node },
   },
 

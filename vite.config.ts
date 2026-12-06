@@ -1,7 +1,7 @@
 import { defineConfig, type Plugin } from "vite";
 import legacy from "@vitejs/plugin-legacy";
 import { transformAsync } from "@babel/core";
-import dashboard from "./vite-plugin-dashboard.ts";
+import dashboard from "./build/vite-plugin-dashboard.ts";
 
 // Keep in sync with "browserslist" in package.json (read by autoprefixer, eslint-plugin-compat, stylelint).
 const targets = ["iOS >= 9", "Safari >= 9", "Android >= 4.4", "Chrome >= 49", "Firefox >= 52", "Edge >= 15", "> 0.5%"];

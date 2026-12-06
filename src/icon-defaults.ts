@@ -1,5 +1,5 @@
 // Default MDI icons per domain / device class / state, modelled on Home Assistant's own defaults.
-// Pure data with no DOM access: the build (vite-plugin-dashboard.ts) imports ALL_DEFAULT_ICONS to
+// Pure data with no DOM access: the build (build/vite-plugin-dashboard.ts) imports ALL_DEFAULT_ICONS to
 // bundle these icons and to check that every name exists in @mdi/js.
 
 import type { HassAttributes } from "./types.ts";

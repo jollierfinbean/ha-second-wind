@@ -1,5 +1,5 @@
 // Widget type metadata. Pure data with no DOM access, so the build-time dashboard compiler
-// (vite-plugin-dashboard.ts) can import it as well as the browser code.
+// (build/vite-plugin-dashboard.ts) can import it as well as the browser code.
 
 // Types that need an `entity` field.
 export const ENTITY_TYPES = [

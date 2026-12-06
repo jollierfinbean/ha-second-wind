@@ -1,5 +1,6 @@
 // Build-time code that runs in Node: the Vite config, the dashboard compiler and scripts/.
-// It also imports the pure modules of src/ (config, themes, widget types, icon tables).
+// It also imports the pure modules of src/ that the browser shares (types, themes, widget
+// types, icon tables), so those must not use the DOM.
 {
   "compilerOptions": {
     "tsBuildInfoFile": "./node_modules/.tmp/tsconfig.node.tsbuildinfo",
@@ -15,5 +16,5 @@
     "noFallthroughCasesInSwitch": true,
     "skipLibCheck": true
   },
-  "include": ["vite.config.ts", "vite-plugin-dashboard.ts", "dashboard-html.ts", "scripts"]
+  "include": ["vite.config.ts", "build", "scripts"]
 }

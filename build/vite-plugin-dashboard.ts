@@ -2,7 +2,7 @@
 // "virtual:dashboard".
 //
 //   import dashboard from "virtual:dashboard";
-//   dashboard.config  – normalized, validated config (see src/config.ts)
+//   dashboard.config  – normalized, validated config (see build/normalize.ts)
 //   dashboard.server  – HA_URL from .env*, else `server` from the dashboard file, else null
 //   dashboard.token   – HA_TOKEN from .env*, else null
 //   dashboard.icons   – SVG paths of the MDI icons known at build time (used + defaults)
@@ -19,12 +19,12 @@
 import fs from "node:fs";
 import path from "node:path";
 import { loadEnv, type Logger, type Plugin } from "vite";
-import { normalize, defaultConfig } from "./src/config.ts";
+import { normalize, defaultConfig } from "./normalize.ts";
 import { compileDashboardHtml } from "./dashboard-html.ts";
 import * as mdiExports from "@mdi/js";
-import { ALL_DEFAULT_ICONS } from "./src/icon-defaults.ts";
-import { SHARD_COUNT, iconKey, shardOf } from "./src/icon-shards.ts";
-import type { DashboardBundle, DashboardConfig } from "./src/types.ts";
+import { ALL_DEFAULT_ICONS } from "../src/icon-defaults.ts";
+import { SHARD_COUNT, iconKey, shardOf } from "../src/icon-shards.ts";
+import type { DashboardBundle, DashboardConfig } from "../src/types.ts";
 
 type IconPaths = Record<string, string>;
 const mdi: Partial<IconPaths> = mdiExports;

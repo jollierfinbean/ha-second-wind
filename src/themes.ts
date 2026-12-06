@@ -1,4 +1,4 @@
-// Themes are sets of CSS variables. Pure data: the build (dashboard-html.ts, src/config.ts)
+// Themes are sets of CSS variables. Pure data: the build (build/dashboard-html.ts, build/normalize.ts)
 // imports this to validate <theme> elements and theme names.
 //
 // The dark theme's values live in :root in style.css (PostCSS turns them into static fallbacks

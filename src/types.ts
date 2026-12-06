@@ -58,7 +58,7 @@ export type ServiceData = Record<string, unknown>;
 
 // ---------- Dashboard config ----------
 
-/** Output of dashboard-html.ts: tag attributes, typed but not yet validated. */
+/** Output of build/dashboard-html.ts: tag attributes, typed but not yet validated. */
 export interface RawNode {
   __line?: number;
   [key: string]: unknown;
@@ -101,8 +101,8 @@ interface ForecastOptions {
 }
 
 /**
- * The options of each widget type (the tag name). dashboard-html.ts only allows attributes that
- * exist here (checked at compile time), and src/config.ts validates their values.
+ * The options of each widget type (the tag name). build/dashboard-html.ts only allows attributes that
+ * exist here (checked at compile time), and build/normalize.ts validates their values.
  */
 export interface WidgetOptions {
   entity: EntityOptions;
@@ -129,7 +129,7 @@ export interface WidgetOptions {
   link: CommonOptions & { to?: string; href?: string; entity?: string };
 }
 
-/** A validated widget of one of the types K (src/config.ts). */
+/** A validated widget of one of the types K (build/normalize.ts). */
 export type WidgetConfigOf<K extends WidgetType> = { [T in K]: WidgetOptions[T] & { type: T } }[K];
 export type WidgetConfig = WidgetConfigOf<WidgetType>;
 
@@ -175,7 +175,7 @@ export interface DashboardConfig {
   views: ViewConfig[];
 }
 
-/** The "virtual:dashboard" module (vite-plugin-dashboard.ts). */
+/** The "virtual:dashboard" module (build/vite-plugin-dashboard.ts). */
 export interface DashboardBundle {
   config: DashboardConfig;
   server: string | null;

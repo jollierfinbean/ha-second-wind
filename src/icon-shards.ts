@@ -1,6 +1,6 @@
 // On-demand MDI icons are packed into SHARD_COUNT files (mdi/<n>.json, ~20 kB each) instead of
 // one file per icon: ~7400 tiny files would take ~30 MB of disk blocks and be slow to copy.
-// Shared by the build (vite-plugin-dashboard.ts) and the browser (src/icons.ts).
+// Shared by the build (build/vite-plugin-dashboard.ts) and the browser (src/icons.ts).
 
 export var SHARD_COUNT = 128;
 

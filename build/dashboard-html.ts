@@ -1,5 +1,5 @@
 // Build-time compiler: dashboard.html → raw config object.
-// The result goes through src/config.ts normalize() for validation and defaults.
+// The result goes through normalize() (build/normalize.ts) for validation and defaults.
 //
 //   <dashboard title="Home" language="en" server="https://…" columns="4">
 //     <view title="Home" icon="🏠" path="home">
@@ -18,9 +18,9 @@
 // (<light … />); a browser-style parser would silently nest every following widget inside them.
 import { parseDocument } from "htmlparser2";
 import { isTag, isText, type ChildNode, type Element, type ParentNode } from "domhandler";
-import { WIDGET_TYPES, isWidgetType, type WidgetType } from "./src/widget-types.ts";
-import { THEME_VARS } from "./src/themes.ts";
-import type { RawNode, WidgetOptions } from "./src/types.ts";
+import { WIDGET_TYPES, isWidgetType, type WidgetType } from "../src/widget-types.ts";
+import { THEME_VARS } from "../src/themes.ts";
+import type { RawNode, WidgetOptions } from "../src/types.ts";
 
 // Tag → widget type. Everything in WIDGET_TYPES is a tag of the same name, plus layout tags.
 const LAYOUT_TAGS: Record<string, "row" | "column" | undefined> = { row: "row", column: "column" };
@@ -74,7 +74,7 @@ export interface CompileOptions {
   iconExists?: (name: string) => boolean;
 }
 
-/** raw: the dashboard for src/config.ts normalize(); icons: every mdi icon name the file uses. */
+/** raw: the dashboard for normalize() (build/normalize.ts); icons: every mdi icon name the file uses. */
 export function compileDashboardHtml(source: string, fileName: string, options?: CompileOptions): { raw: RawNode; icons: string[] } {
   const iconExists = (options && options.iconExists) || (() => true);
   const icons: string[] = [];

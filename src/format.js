@@ -1,0 +1,118 @@
+import { t, hasKey } from "./i18n.js";
+
+var ON_STATES = ["on", "open", "unlocked", "playing", "home", "heat", "cool", "heat_cool", "auto", "dry", "fan_only"];
+
+export function domainOf(id) {
+  return id.split(".")[0];
+}
+
+export function nameOf(s) {
+  return (s.attributes && s.attributes.friendly_name) || s.entity_id;
+}
+
+export function isOn(s) {
+  return ON_STATES.indexOf(s.state) !== -1;
+}
+
+export function translateState(state) {
+  return hasKey("state." + state) ? t("state." + state) : state;
+}
+
+export function weatherText(state) {
+  return hasKey("weather." + state) ? t("weather." + state) : translateState(state);
+}
+
+export function formatNumber(v, digits) {
+  var n = parseFloat(v);
+  if (isNaN(n) || String(v).replace(/\s/g, "") === "") return String(v);
+  if (digits != null) n = Math.round(n * Math.pow(10, digits)) / Math.pow(10, digits);
+  return String(n).replace(".", t("number.decimal"));
+}
+
+// Binary sensor on/off wording by device class, like Home Assistant: [on, off] i18n keys.
+var BINARY_STATES = {
+  door: ["bs.open", "bs.closed"], garage_door: ["bs.open", "bs.closed"], window: ["bs.open", "bs.closed"],
+  opening: ["bs.open", "bs.closed"],
+  motion: ["bs.detected", "bs.clear"], occupancy: ["bs.detected", "bs.clear"], gas: ["bs.detected", "bs.clear"],
+  smoke: ["bs.detected", "bs.clear"], sound: ["bs.detected", "bs.clear"], vibration: ["bs.detected", "bs.clear"],
+  carbon_monoxide: ["bs.detected", "bs.clear"], tamper: ["bs.detected", "bs.clear"],
+  moisture: ["bs.wet", "bs.dry"],
+  problem: ["bs.problem", "bs.ok"], safety: ["bs.unsafe", "bs.safe"],
+  battery: ["bs.low", "bs.normal"],
+  connectivity: ["bs.connected", "bs.disconnected"],
+  presence: ["state.home", "state.not_home"],
+  lock: ["state.unlocked", "state.locked"],
+  running: ["bs.running", "bs.notRunning"],
+};
+
+// Scenes, buttons and timestamp sensors have an ISO datetime as their state.
+var ISO_DATETIME = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})(?::(\d{2})(?:\.\d+)?)?(Z|[+-]\d{2}:?\d{2})?$/;
+
+// Parsed by hand: Date.parse on old Safari does not accept every ISO 8601 form.
+export function parseIso(v) {
+  var m = ISO_DATETIME.exec(v);
+  if (!m) return null;
+  var utc = Date.UTC(+m[1], +m[2] - 1, +m[3], +m[4], +m[5], +(m[6] || 0));
+  if (!m[7]) return new Date(+m[1], +m[2] - 1, +m[3], +m[4], +m[5], +(m[6] || 0)); // local time
+  if (m[7] !== "Z") {
+    var sign = m[7].charAt(0) === "-" ? -1 : 1;
+    var off = m[7].slice(1).replace(":", "");
+    utc -= sign * (+off.slice(0, 2) * 60 + +off.slice(2)) * 60000;
+  }
+  return new Date(utc);
+}
+
+export function formatDateTime(d) {
+  var now = new Date();
+  var sameDay = function (a, b) {
+    return a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate();
+  };
+  var yesterday = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1);
+  var time = formatTime(d, false);
+  if (sameDay(d, now)) return t("date.today", time);
+  if (sameDay(d, yesterday)) return t("date.yesterday", time);
+  return fillDate(t("date.short"), d) + " " + time;
+}
+
+export function formatState(s) {
+  var a = s.attributes || {};
+  var d = domainOf(s.entity_id);
+  var txt = a.unit_of_measurement ? formatNumber(s.state) + " " + a.unit_of_measurement : translateState(s.state);
+
+  if (d === "binary_sensor" && BINARY_STATES[a.device_class] && (s.state === "on" || s.state === "off")) {
+    txt = t(BINARY_STATES[a.device_class][s.state === "on" ? 0 : 1]);
+  }
+  var when = parseIso(s.state);
+  if (when && !isNaN(when.getTime())) txt = formatDateTime(when);
+
+  if (d === "light" && s.state === "on" && a.brightness != null) txt += " · " + Math.round(a.brightness / 2.55) + " %";
+  if (d === "climate" && a.current_temperature != null) {
+    txt += " · " + formatNumber(a.current_temperature) + "° → " + (a.temperature != null ? formatNumber(a.temperature) : "–") + "°";
+  }
+  if (d === "cover" && a.current_position != null) txt += " · " + a.current_position + " %";
+  if (d === "media_player" && a.media_title) txt += " · " + a.media_title;
+  if (d === "weather") txt = weatherText(s.state) + (a.temperature != null ? " · " + formatNumber(a.temperature) + "°" : "");
+  return txt;
+}
+
+function pad(n) {
+  return n < 10 ? "0" + n : String(n);
+}
+
+// No toLocaleString with a locale: old Androids have no Intl API.
+export function formatTime(d, seconds) {
+  return pad(d.getHours()) + ":" + pad(d.getMinutes()) + (seconds ? ":" + pad(d.getSeconds()) : "");
+}
+
+export function formatDate(d) {
+  return fillDate(t("date.format"), d);
+}
+
+function fillDate(pattern, d) {
+  return pattern
+    .replace("{weekday}", t("date.weekdays").split(",")[d.getDay()])
+    .replace("{month}", t("date.months").split(",")[d.getMonth()])
+    .replace("{monthNum}", String(d.getMonth() + 1))
+    .replace("{day}", String(d.getDate()))
+    .replace("{year}", String(d.getFullYear()));
+}

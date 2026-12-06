@@ -17,6 +17,8 @@ jobs:
       - run: npm ci
       # Browser APIs and CSS the old browsers lack (eslint-plugin-compat, stylelint).
       - run: npm run lint
-      # Type-checks, builds the example dashboard.html (no token, nothing embedded) and
-      # checks that the old-browser bundle is plain ES5.
+      # Strict TypeScript, both projects (browser and build-time code).
+      - run: npm run typecheck
+      # Builds the example dashboard.html (no token, nothing embedded) and checks that the
+      # old-browser bundle is plain ES5. (Also type-checks; tsc -b skips the work done above.)
       - run: npm run check

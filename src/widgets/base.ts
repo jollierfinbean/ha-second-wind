@@ -170,8 +170,9 @@ export function entityWidget<C extends EntityOptions>(cfg: C, ctx: WidgetContext
 /** Runs a button's service, or presses/toggles its entity. */
 export function runAction(cfg: { entity?: string; service?: string; data?: ServiceData }, ctx: WidgetContext) {
   if (cfg.service) {
-    var parts = String(cfg.service).split(".");
-    ctx.callService(parts[0], parts[1], cfg.entity || null, cfg.data);
+    // "domain.service", checked at build time.
+    var dot = cfg.service.indexOf(".");
+    ctx.callService(cfg.service.slice(0, dot), cfg.service.slice(dot + 1), cfg.entity || null, cfg.data);
   } else if (cfg.entity) {
     var d = domainOf(cfg.entity);
     ctx.callService(d, PRESS_SERVICE[d] || "toggle", cfg.entity);

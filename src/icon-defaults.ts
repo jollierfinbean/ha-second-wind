@@ -6,9 +6,11 @@ import type { HassAttributes } from "./types.ts";
 
 /** [icon when "on"/open/active, icon otherwise] */
 type Pair = readonly [string, string];
+/** Icons by device class or state, with a default for anything not listed. */
+type Table<T> = { _default: T; [key: string]: T | undefined };
 
 // [icon when "on"/open/active, icon otherwise]
-var BINARY_SENSOR: Record<string, Pair> = {
+var BINARY_SENSOR: Table<Pair> = {
   battery: ["battery-alert", "battery"],
   battery_charging: ["battery-charging", "battery"],
   cold: ["snowflake", "thermometer"],
@@ -38,7 +40,7 @@ var BINARY_SENSOR: Record<string, Pair> = {
   _default: ["checkbox-marked-circle", "checkbox-blank-circle-outline"],
 };
 
-var SENSOR: Record<string, string> = {
+var SENSOR: Table<string> = {
   apparent_power: "flash",
   aqi: "air-filter",
   atmospheric_pressure: "thermometer-lines",
@@ -78,7 +80,7 @@ var SENSOR: Record<string, string> = {
   _default: "eye",
 };
 
-var COVER: Record<string, Pair> = {
+var COVER: Table<Pair> = {
   awning: ["awning-outline", "awning-outline"],
   blind: ["blinds-open", "blinds"],
   curtain: ["curtains", "curtains-closed"],
@@ -91,7 +93,7 @@ var COVER: Record<string, Pair> = {
   _default: ["window-shutter-open", "window-shutter"],
 };
 
-var WEATHER: Record<string, string> = {
+var WEATHER: Table<string> = {
   "clear-night": "weather-night",
   cloudy: "weather-cloudy",
   exceptional: "alert-circle-outline",

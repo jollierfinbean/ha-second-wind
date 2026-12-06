@@ -15,7 +15,10 @@ const html = readFileSync(join(outDir, "index.html"), "utf8");
 const inline = /<script\b(?=[^>]*\bnomodule\b)[^>]*>([\s\S]*?)<\/script>/g;
 let m: RegExpExecArray | null;
 let i = 0;
-while ((m = inline.exec(html))) if (m[1].trim()) sources.push(["index.html inline script " + ++i, m[1]]);
+while ((m = inline.exec(html))) {
+  const code = m[1] || "";
+  if (code.trim()) sources.push(["index.html inline script " + ++i, code]);
+}
 
 if (!sources.some(([name]) => name.startsWith("assets/"))) {
   console.error("No legacy chunks found in " + outDir + "/assets. Is @vitejs/plugin-legacy still enabled?");

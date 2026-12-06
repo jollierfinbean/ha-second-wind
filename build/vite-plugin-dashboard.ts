@@ -39,7 +39,8 @@ function shards(): IconPaths[] {
   const list: IconPaths[] = [];
   for (let i = 0; i < SHARD_COUNT; i++) list.push({});
   for (const [key, svgPath] of Object.entries(mdi)) {
-    if (/^mdi[A-Z0-9]/.test(key) && typeof svgPath === "string") list[shardOf(key)][key] = svgPath;
+    const shard = list[shardOf(key)];
+    if (shard && /^mdi[A-Z0-9]/.test(key) && typeof svgPath === "string") shard[key] = svgPath;
   }
   return (shardsCache = list);
 }
@@ -89,7 +90,7 @@ export default function dashboardPlugin(): Plugin {
     },
 
     resolveId(id) {
-      if (id === VIRTUAL_ID) return RESOLVED_ID;
+      return id === VIRTUAL_ID ? RESOLVED_ID : null;
     },
 
     load(id) {
@@ -130,7 +131,7 @@ export default function dashboardPlugin(): Plugin {
     configureServer(server) {
       // Serve mdi/<shard>.json from memory in dev.
       server.middlewares.use((req, res, next) => {
-        const m = /^\/mdi\/(\d+)\.json$/.exec((req.url || "").split("?")[0]);
+        const m = /^\/mdi\/(\d+)\.json$/.exec((req.url || "").split("?")[0] || "");
         if (!m) return next();
         const shard = shards()[Number(m[1])];
         res.statusCode = shard ? 200 : 404;

@@ -4,17 +4,18 @@ import { el, show, clear } from "./dom.ts";
 import { t } from "./i18n.ts";
 import { setIcon } from "./icons.ts";
 import { UI_ICONS } from "./icon-defaults.ts";
-import type { ViewConfig } from "./types.ts";
+import type { ViewConfig, Views } from "./types.ts";
 
 export function viewByPath(views: ViewConfig[], path: string): ViewConfig | null {
   for (var i = 0; i < views.length; i++) {
-    if (views[i].path === path) return views[i];
+    var v = views[i];
+    if (v && v.path === path) return v;
   }
   return null;
 }
 
 /** The view for a location hash ("#kitchen"); the first view if none matches. */
-export function viewForHash(views: ViewConfig[], hash: string): ViewConfig {
+export function viewForHash(views: Views, hash: string): ViewConfig {
   var path = hash.replace(/^#/, "");
   try {
     path = decodeURIComponent(path);
@@ -33,13 +34,14 @@ export function tabViews(views: ViewConfig[]): ViewConfig[] {
  * Where a subview's back button goes: back="…", else the view we came from (previousPath) if it
  * links here, else the first view that links here, else the first tab.
  */
-export function backTarget(views: ViewConfig[], view: ViewConfig, previousPath: string | null): ViewConfig {
+export function backTarget(views: Views, view: ViewConfig, previousPath: string | null): ViewConfig {
   var target: ViewConfig | null = null;
+  var firstLink = view.backlinks[0];
   if (view.back) target = viewByPath(views, view.back);
   else if (previousPath && view.backlinks.indexOf(previousPath) !== -1) target = viewByPath(views, previousPath);
-  else if (view.backlinks.length) target = viewByPath(views, view.backlinks[0]);
-  // The build checks these paths, so this fallback is only for safety.
-  return target || tabViews(views)[0];
+  else if (firstLink) target = viewByPath(views, firstLink);
+  // The build checks these paths and that some view is not a subview; this is only for safety.
+  return target || tabViews(views)[0] || views[0];
 }
 
 function hrefOf(view: ViewConfig): string {
@@ -47,7 +49,7 @@ function hrefOf(view: ViewConfig): string {
 }
 
 /** Fills the tab bar: tabs for normal views, a back bar for a subview. */
-export function renderTabs(tabs: HTMLElement, views: ViewConfig[], active: ViewConfig, previousPath: string | null) {
+export function renderTabs(tabs: HTMLElement, views: Views, active: ViewConfig, previousPath: string | null) {
   clear(tabs);
   if (active.subview) {
     var target = backTarget(views, active, previousPath);

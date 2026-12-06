@@ -31,5 +31,5 @@ export var DOMAIN_WIDGET: Record<string, EntityWidgetType | undefined> = {
 };
 
 export function widgetTypeFor(entityId: string): EntityWidgetType {
-  return DOMAIN_WIDGET[entityId.split(".")[0]] || "entity";
+  return DOMAIN_WIDGET[entityId.split(".")[0] || ""] || "entity";
 }

@@ -66,7 +66,7 @@ function forecastLabel(item: ForecastItem, type: ForecastKind): string {
   if (!d) return "";
   if (type === "hourly") return formatTime(d, false);
   if (type === "twice_daily" && item.is_daytime === false) return t("forecast.night");
-  return isToday(d) ? t("forecast.today") : t("date.weekdaysShort").split(",")[d.getDay()];
+  return isToday(d) ? t("forecast.today") : t("date.weekdaysShort").split(",")[d.getDay()] || "";
 }
 
 function degrees(v: number): string {

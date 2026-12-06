@@ -4,7 +4,7 @@
 import "./style.css";
 import dashboard from "virtual:dashboard";
 import { HAConnection, checkUrl, type StatusKind, type Subscription } from "./ha.ts";
-import { $, el, show, clear } from "./dom.ts";
+import { $, el, show, clear, each } from "./dom.ts";
 import { setLanguage, t, translateDocument } from "./i18n.ts";
 import { createWidget, watches, type Widget, type WidgetContext } from "./widgets/index.ts";
 import { createBrowserView } from "./views/browser.ts";
@@ -206,8 +206,9 @@ function renderView() {
 
 function layoutAll(container?: HTMLElement) {
   var view = currentView();
-  var grids = (container || $("content")).querySelectorAll<HTMLElement>(".grid");
-  for (var i = 0; i < grids.length; i++) layoutGrid(grids[i], view.columns || config.columns);
+  each((container || $("content")).querySelectorAll<HTMLElement>(".grid"), function (grid) {
+    layoutGrid(grid, view.columns || config.columns);
+  });
 }
 
 // Forward a state change to widgets. changedId === null → update everything.

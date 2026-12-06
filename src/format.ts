@@ -4,7 +4,8 @@ import type { HassEntity } from "./types.ts";
 var ON_STATES = ["on", "open", "unlocked", "playing", "home", "heat", "cool", "heat_cool", "auto", "dry", "fan_only"];
 
 export function domainOf(id: string): string {
-  return id.split(".")[0];
+  var dot = id.indexOf(".");
+  return dot === -1 ? id : id.slice(0, dot);
 }
 
 export function nameOf(s: HassEntity): string {
@@ -55,11 +56,15 @@ var ISO_DATETIME = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})(?::(\d{2})(?:\.\d+)
 export function parseIso(v: string | null | undefined): Date | null {
   var m = ISO_DATETIME.exec(v || "");
   if (!m) return null;
-  var utc = Date.UTC(+m[1], +m[2] - 1, +m[3], +m[4], +m[5], +(m[6] || 0));
-  if (!m[7]) return new Date(+m[1], +m[2] - 1, +m[3], +m[4], +m[5], +(m[6] || 0)); // local time
-  if (m[7] !== "Z") {
-    var sign = m[7].charAt(0) === "-" ? -1 : 1;
-    var off = m[7].slice(1).replace(":", "");
+  var g = m;
+  // Groups 1–5 always match; seconds (6) and the zone (7) are optional.
+  var n = function (i: number) { return +(g[i] || 0); };
+  var zone = m[7];
+  if (!zone) return new Date(n(1), n(2) - 1, n(3), n(4), n(5), n(6)); // local time
+  var utc = Date.UTC(n(1), n(2) - 1, n(3), n(4), n(5), n(6));
+  if (zone !== "Z") {
+    var sign = zone.charAt(0) === "-" ? -1 : 1;
+    var off = zone.slice(1).replace(":", "");
     utc -= sign * (+off.slice(0, 2) * 60 + +off.slice(2)) * 60000;
   }
   return new Date(utc);
@@ -114,8 +119,8 @@ export function formatDate(d: Date): string {
 
 function fillDate(pattern: string, d: Date): string {
   return pattern
-    .replace("{weekday}", t("date.weekdays").split(",")[d.getDay()])
-    .replace("{month}", t("date.months").split(",")[d.getMonth()])
+    .replace("{weekday}", t("date.weekdays").split(",")[d.getDay()] || "")
+    .replace("{month}", t("date.months").split(",")[d.getMonth()] || "")
     .replace("{monthNum}", String(d.getMonth() + 1))
     .replace("{day}", String(d.getDate()))
     .replace("{year}", String(d.getFullYear()));

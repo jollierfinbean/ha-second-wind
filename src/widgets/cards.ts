@@ -1,6 +1,6 @@
 // Cards that are not a single entity's state: lists, headings, the clock, actions, links,
 // free-form HTML and the error card.
-import { el } from "../dom.ts";
+import { el, each } from "../dom.ts";
 import { t } from "../i18n.ts";
 import { domainOf, nameOf, isOn, formatState, formatNumber, formatTime, formatDate } from "../format.ts";
 import { DOMAIN_WIDGET } from "../widget-types.ts";
@@ -110,7 +110,7 @@ export function linkWidget(cfg: Cfg<"link">, ctx: WidgetContext): Widget {
   }
   var entity = cfg.entity;
   if (entity) {
-    return entityWidget({ entity: entity, name: cfg.name, icon: cfg.icon, width: cfg.width, height: cfg.height }, ctx, function (f) {
+    return entityWidget(Object.assign({}, cfg, { entity: entity }), ctx, function (f) {
       chevron(f);
       return null;
     });
@@ -144,12 +144,12 @@ export function cardWidget(cfg: Cfg<"card">, ctx: WidgetContext): Widget {
   }
   f.body.innerHTML = cfg.html;
 
-  var spans = f.body.querySelectorAll("[data-bind]");
   var binds: { node: Element; entity: string; attr: string | null }[] = [];
-  for (var i = 0; i < spans.length; i++) {
-    var parts = (spans[i].getAttribute("data-bind") || "").split(".");
-    binds.push({ node: spans[i], entity: parts[0] + "." + parts[1], attr: parts[2] || null });
-  }
+  each(f.body.querySelectorAll("[data-bind]"), function (node) {
+    // "domain.object" or "domain.object.attribute" (compiled at build time).
+    var parts = (node.getAttribute("data-bind") || "").split(".");
+    binds.push({ node: node, entity: parts[0] + "." + parts[1], attr: parts[2] || null });
+  });
 
   return {
     el: f.card,
@@ -167,8 +167,7 @@ export function cardWidget(cfg: Cfg<"card">, ctx: WidgetContext): Widget {
         } else text = formatState(s);
         if (b.node.textContent !== text) b.node.textContent = text;
       });
-      var bigs = f.body.querySelectorAll<HTMLElement>(".big");
-      for (var j = 0; j < bigs.length; j++) fitText(bigs[j]);
+      each(f.body.querySelectorAll<HTMLElement>(".big"), fitText);
     },
   };
 }

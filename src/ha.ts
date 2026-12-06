@@ -68,7 +68,7 @@ interface Pending {
 export interface Subscription {
   readonly cmd: SubscribeCommand;
   readonly onEvent: (event: unknown) => void;
-  readonly onError?: (error: Error) => void;
+  readonly onError: ((error: Error) => void) | undefined;
   /** Message id of the subscribe command on conn, while active. */
   id: number | null;
   conn: HAConnection | null;
@@ -94,11 +94,12 @@ export function hostOf(url: string): string {
 function oldDeviceName(): string | null {
   var ua = navigator.userAgent;
   var ios = /\bOS (\d+)_\d+.* like Mac OS X/.exec(ua);
-  if (ios && +ios[1] < 10) return "iOS " + ios[1];
+  if (ios && ios[1] && +ios[1] < 10) return "iOS " + ios[1];
   var android = /Android (\d+)(?:\.(\d+))?/.exec(ua);
-  if (android && (+android[1] < 7 || (+android[1] === 7 && +(android[2] || 0) < 1))) {
-    return "Android " + android[1] + (android[2] ? "." + android[2] : "");
-  }
+  if (!android || !android[1]) return null;
+  var major = +android[1];
+  var minor = +(android[2] || 0);
+  if (major < 7 || (major === 7 && minor < 1)) return "Android " + android[1] + (android[2] ? "." + android[2] : "");
   return null;
 }
 
@@ -374,7 +375,7 @@ export class HAConnection {
       case "event": {
         for (var i = 0; i < this.subs.length; i++) {
           var sub = this.subs[i];
-          if (sub.id === msg.id && sub.conn === this) {
+          if (sub && sub.id === msg.id && sub.conn === this) {
             sub.onEvent(msg.event);
             return;
           }

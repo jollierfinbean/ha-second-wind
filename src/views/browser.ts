@@ -87,9 +87,10 @@ export function createBrowserView(view: ViewConfig, ctx: WidgetContext): Widget 
 
     var frag = document.createDocumentFragment();
     domains.forEach(function (d) {
-      frag.appendChild(el("h3", null, d + " (" + groups[d].length + ")"));
+      var group = groups[d] || [];
+      frag.appendChild(el("h3", null, d + " (" + group.length + ")"));
       var grid = el("div", "grid");
-      groups[d]
+      group
         .sort(function (a, b) { return nameOf(a).localeCompare(nameOf(b)); })
         .forEach(function (s) {
           var w = createWidget({ type: widgetTypeFor(s.entity_id), entity: s.entity_id }, ctx);

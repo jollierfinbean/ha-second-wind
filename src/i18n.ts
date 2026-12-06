@@ -1,3 +1,5 @@
+import { each } from "./dom.ts";
+
 // UI strings. English is the primary language; other languages are optional translations.
 // Missing keys in a translation fall back to English. Placeholders: {0}, {1}, …
 
@@ -317,8 +319,7 @@ function tAny(key: string): string {
 // data-i18n-placeholder → placeholder, data-i18n-title → title.
 export function translateDocument(root?: ParentNode) {
   var nodes = (root || document).querySelectorAll<HTMLElement>("[data-i18n], [data-i18n-html], [data-i18n-placeholder], [data-i18n-title]");
-  for (var i = 0; i < nodes.length; i++) {
-    var n = nodes[i];
+  each(nodes, function (n) {
     var text = n.getAttribute("data-i18n");
     var html = n.getAttribute("data-i18n-html");
     var placeholder = n.getAttribute("data-i18n-placeholder");
@@ -327,5 +328,5 @@ export function translateDocument(root?: ParentNode) {
     if (html) n.innerHTML = tAny(html);
     if (placeholder) n.setAttribute("placeholder", tAny(placeholder));
     if (title) n.title = tAny(title);
-  }
+  });
 }

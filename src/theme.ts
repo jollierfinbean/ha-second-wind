@@ -45,14 +45,14 @@ export function createTheme(
     applied = name;
     var custom = Object.prototype.hasOwnProperty.call(config.themes, name) ? config.themes[name] : null;
     var base = custom ? custom.base : isBuiltinTheme(name) ? name : "dark";
-    var vars: ThemeVars = {};
-    var k: keyof ThemeVars;
-    var builtin = BUILTIN_THEMES[base];
-    for (k in builtin) vars[k] = builtin[k];
-    if (custom) for (k in custom.vars) vars[k] = custom.vars[k];
+    // The custom theme's variables over its base theme's.
+    var vars: ThemeVars = Object.assign({}, BUILTIN_THEMES[base], custom ? custom.vars : {});
 
-    THEME_VARS.forEach(function (v) { root.style.removeProperty("--" + v); });
-    for (k in vars) root.style.setProperty("--" + k, vars[k] || "");
+    THEME_VARS.forEach(function (v) {
+      var value = vars[v];
+      if (value) root.style.setProperty("--" + v, value);
+      else root.style.removeProperty("--" + v);
+    });
     // Classes for the few rules that differ by base (e.g. form control colour scheme).
     root.className = "theme-" + base + (custom ? " theme-" + name : "");
   }

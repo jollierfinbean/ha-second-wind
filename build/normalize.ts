@@ -50,6 +50,12 @@ function lineOr(v: unknown, fallback: string): string {
   return isObject(v) && v.__line ? "line " + v.__line : fallback;
 }
 
+function atLeastOne<T>(list: T[], where: string): [T, ...T[]] {
+  var first = list[0];
+  if (first === undefined) fail(where, "has no views or widgets");
+  return [first, ...list.slice(1)];
+}
+
 export function normalize(raw: RawNode): DashboardConfig {
   if (!isObject(raw)) fail("dashboard", "must be an object");
   var rawViews = raw.views;
@@ -83,7 +89,7 @@ export function normalize(raw: RawNode): DashboardConfig {
     themes: themes,
     server: raw.server ? String(raw.server) : null,
     columns: raw.columns != null ? span(raw.columns, "<dashboard>", "columns") : null,
-    views: rawViews.map(function (v: unknown, i: number): ViewConfig {
+    views: atLeastOne(rawViews.map(function (v: unknown, i: number): ViewConfig {
       var where = lineOr(v, "views[" + i + "]");
       if (!isObject(v)) fail(where, "must be an object");
       var type = v.type || "widgets";
@@ -113,7 +119,7 @@ export function normalize(raw: RawNode): DashboardConfig {
       };
       whereOf.set(view, where);
       return view;
-    }),
+    }), "<dashboard>"),
   });
 }
 
@@ -295,8 +301,9 @@ function compileTemplate(html: string, where: string): { html: string; entities:
   var entities: string[] = [];
   var out = html.replace(/\{\{\s*([^}]*?)\s*\}\}/g, function (_, expr: string) {
     var m = /^([a-z0-9_]+\.[a-z0-9_]+)(\.[a-z0-9_]+)?$/.exec(expr);
-    if (!m) fail(where, "invalid template {{ " + expr + " }}. Use {{ domain.entity }} or {{ domain.entity.attribute }}");
-    if (entities.indexOf(m[1]) === -1) entities.push(m[1]);
+    var entity = m && m[1];
+    if (!entity) fail(where, "invalid template {{ " + expr + " }}. Use {{ domain.entity }} or {{ domain.entity.attribute }}");
+    if (entities.indexOf(entity) === -1) entities.push(entity);
     return '<span data-bind="' + expr + '"></span>';
   });
   return { html: out, entities: entities };

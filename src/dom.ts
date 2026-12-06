@@ -17,6 +17,12 @@ export function el<K extends keyof HTMLElementTagNameMap>(tag: K, className?: st
   return e;
 }
 
+/** Calls fn for each item of a NodeList or HTMLCollection (NodeList.forEach needs iOS 10). */
+export function each<T>(list: ArrayLike<T>, fn: (item: T, index: number) => void) {
+  // i < list.length, so the item exists.
+  for (var i = 0; i < list.length; i++) fn(list[i] as T, i);
+}
+
 export function show(node: Element, visible: boolean) {
   if (visible) node.classList.remove("hidden");
   else node.classList.add("hidden");

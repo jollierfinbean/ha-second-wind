@@ -19,7 +19,7 @@ var pending: Record<number, (() => void)[] | undefined> = {}; // shard number ->
 function iconName(spec: string): string | null {
   // "hass:" is an old alias for "mdi:" that some integrations still use.
   var m = /^(?:mdi|hass):([a-z0-9-]+)$/.exec(spec || "");
-  return m ? m[1] : null;
+  return m && m[1] ? m[1] : null;
 }
 
 function hasPath(name: string): boolean {
@@ -32,7 +32,8 @@ function load(name: string, done: () => void) {
   var key = iconKey(name);
   var n = shardOf(key);
   function resolve() {
-    var d = shards[n][key];
+    var shard = shards[n];
+    var d = shard ? shard[key] : undefined;
     if (typeof d === "string" && /^[MmLlHhVvCcSsQqTtAaZz0-9.,\s-]+$/.test(d)) paths[name] = d;
     done();
   }
@@ -85,7 +86,8 @@ export function setIcon(node: Element, spec?: string | null, fallback?: string |
   load(found, function () {
     if (node.getAttribute("data-icon") !== wanted) return; // changed meanwhile
     while (node.firstChild) node.removeChild(node.firstChild);
-    if (hasPath(found)) node.appendChild(svg(paths[found]));
+    var path = hasPath(found) ? paths[found] : undefined;
+    if (path) node.appendChild(svg(path));
     else if (fallback && fallback !== wanted) {
       // Fallbacks are default icons, which are bundled, so this renders synchronously.
       node.removeAttribute("data-icon");

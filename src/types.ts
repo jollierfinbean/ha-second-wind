@@ -162,6 +162,9 @@ export interface CustomTheme {
   vars: ThemeVars;
 }
 
+/** At least one view (the build makes sure). */
+export type Views = [ViewConfig, ...ViewConfig[]];
+
 export interface DashboardConfig {
   title: string;
   language: Language;
@@ -172,7 +175,7 @@ export interface DashboardConfig {
   themes: Record<string, CustomTheme>;
   server: string | null;
   columns: number | null;
-  views: ViewConfig[];
+  views: Views;
 }
 
 /** The "virtual:dashboard" module (build/vite-plugin-dashboard.ts). */

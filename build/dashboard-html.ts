@@ -164,7 +164,7 @@ export function compileDashboardHtml(source: string, fileName: string, options?:
       // Inner HTML is copied verbatim from the source (only {{ }} bindings are processed later).
       const first = node.children[0];
       const last = node.children[node.children.length - 1];
-      const html = first ? source.slice(first.startIndex || 0, (last.endIndex || 0) + 1) : "";
+      const html = first && last ? source.slice(first.startIndex || 0, (last.endIndex || 0) + 1) : "";
       return Object.assign(base, attrs(node), { type: "card", html });
     }
     if (tag === "entities") {
@@ -177,9 +177,9 @@ export function compileDashboardHtml(source: string, fileName: string, options?:
       return Object.assign(base, attrs(node), { type: "entities", entities: items });
     }
     if (isWidgetType(tag) && tag !== "stack") {
-      const kids = elements(node);
-      if (kids.length) {
-        fail(kids[0], "<" + tag + "> cannot contain <" + kids[0].name + ">. Did you forget to close <" + tag + "> (use /> or </" + tag + ">)?");
+      const kid = elements(node)[0];
+      if (kid) {
+        fail(kid, "<" + tag + "> cannot contain <" + kid.name + ">. Did you forget to close <" + tag + "> (use /> or </" + tag + ">)?");
       }
       const out: RawNode = Object.assign(base, attrs(node), { type: tag });
       const textField = TEXT_FIELD[tag];
@@ -201,7 +201,7 @@ export function compileDashboardHtml(source: string, fileName: string, options?:
     if (typeof out.domains === "string") out.domains = out.domains.split(/[\s,]+/).filter(Boolean);
     const kids = elements(node);
     if (out.type === "auto") {
-      if (kids.length) fail(kids[0], "an auto view cannot contain widgets");
+      if (kids[0]) fail(kids[0], "an auto view cannot contain widgets");
     } else {
       out.widgets = kids.map(widget);
     }
@@ -211,10 +211,10 @@ export function compileDashboardHtml(source: string, fileName: string, options?:
   // Root: exactly one <dashboard>.
   const roots = elements(doc);
   assertNoText(doc, "outside <dashboard>");
-  if (roots.length !== 1 || roots[0].name !== "dashboard") {
+  const root = roots[0];
+  if (roots.length !== 1 || !root || root.name !== "dashboard") {
     throw new Error(fileName + ": the file must contain exactly one <dashboard> element at the top level");
   }
-  const root = roots[0];
   assertNoText(root, "in <dashboard>");
   const raw = attrs(root);
   // <theme> elements may sit anywhere directly under <dashboard>.

@@ -5,6 +5,8 @@
 // grid-column/grid-row spans. Without it, flexbox widths are computed as percentages and
 // heights as min-heights, which gives the same layout apart from vertical packing.
 
+import { each } from "./dom.ts";
+
 export var ROW_HEIGHT = 96; // px per height unit
 export var GAP = 10;        // px, must match .grid gap in style.css
 var MIN_COL_WIDTH = 170;    // px, columns never get narrower than this
@@ -25,14 +27,13 @@ export function columnCount(container: HTMLElement, wanted?: number | null): num
  */
 export function layoutGrid(grid: HTMLElement, wantedColumns?: number | null) {
   var cols = columnCount(grid, wantedColumns);
-  var children = grid.children;
 
   if (hasGrid) {
     grid.style.gridTemplateColumns = "repeat(" + cols + ", minmax(0, 1fr))";
   }
 
-  for (var i = 0; i < children.length; i++) {
-    var c = children[i] as HTMLElement;
+  each(grid.children, function (child) {
+    var c = child as HTMLElement;
     var full = c.getAttribute("data-w") === "full";
     var w = full ? cols : Math.min(parseInt(c.getAttribute("data-w") || "", 10) || 1, cols);
     var h = parseInt(c.getAttribute("data-h") || "", 10) || 1;
@@ -47,10 +48,9 @@ export function layoutGrid(grid: HTMLElement, wantedColumns?: number | null) {
       // Flex fallback: .grid has margin -GAP/2 and children margin GAP/2.
       c.style.width = "calc(" + (w / cols) * 100 + "% - " + GAP + "px)";
     }
-  }
+  });
 
-  var bigs = grid.querySelectorAll<HTMLElement>(".big");
-  for (var j = 0; j < bigs.length; j++) fitText(bigs[j]);
+  each(grid.querySelectorAll<HTMLElement>(".big"), fitText);
 }
 
 /**

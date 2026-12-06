@@ -1,6 +1,6 @@
-// Two projects: the browser code (DOM, no Node) and the build-time code (Node, no DOM).
-// `npm run typecheck` (tsc -b) checks both.
+// Three projects: the browser code (DOM, no Node), the build-time code (Node, no DOM) and the
+// tests. `npm run typecheck` (tsc -b) checks all of them.
 {
   "files": [],
-  "references": [{ "path": "./tsconfig.app.json" }, { "path": "./tsconfig.node.json" }]
+  "references": [{ "path": "./tsconfig.app.json" }, { "path": "./tsconfig.node.json" }, { "path": "./tsconfig.test.json" }]
 }

@@ -29,7 +29,15 @@ lint:
 typecheck:
     npm run typecheck
 
-# Type-check, build and check that the old-browser bundle is plain ES5 (what CI runs)
+# Unit tests (compiler, formatting, navigation, translations); `just test format` runs one file
+test *args:
+    npx vitest run {{ args }}
+
+# Browser tests against a fake Home Assistant, on the modern and old-browser bundles
+e2e *args:
+    npx playwright test {{ args }}
+
+# Type-check, unit tests, build, ES5 and size checks (what CI runs, with lint and e2e)
 check:
     npm run check
 
@@ -49,6 +57,6 @@ deploy target=env("HA_DEPLOY", ""): build
     rsync -rt --delete dist/ "${target%/}/"
     echo "Deployed to $target"
 
-# Remove build output
+# Remove build and test output
 clean:
-    rm -rf dist dist-*
+    rm -rf dist dist-* test-results playwright-report

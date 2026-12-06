@@ -11,7 +11,7 @@ import tseslint from "typescript-eslint";
 const seeDom = " See src/dom.ts.";
 
 export default defineConfig(
-  { ignores: ["dist/", "dist-*/", "node_modules/"] },
+  { ignores: ["dist/", "dist-*/", "node_modules/", "test-results/", "playwright-report/"] },
   js.configs.recommended,
   tseslint.configs.recommended,
   // Rules that use type information: floating promises, unsafe `any`, "[object Object]" strings.
@@ -35,6 +35,14 @@ export default defineConfig(
   {
     files: ["*.js", "*.ts", "build/**/*.ts", "scripts/**/*.ts"],
     languageOptions: { globals: globals.node },
+  },
+
+  // Tests run in Node, and some of their code runs in the page.
+  {
+    files: ["tests/**/*.ts"],
+    languageOptions: { globals: { ...globals.node, ...globals.browser } },
+    // Playwright fixtures that use no other fixture still take `{}`.
+    rules: { "no-empty-pattern": "off" },
   },
 
   // Runtime code runs in old browsers.

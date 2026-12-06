@@ -15,10 +15,32 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      # Browser APIs and CSS the old browsers lack (eslint-plugin-compat, stylelint).
+      # Browser APIs and CSS the old browsers lack (eslint-plugin-compat, stylelint), and
+      # type-aware TypeScript rules.
       - run: npm run lint
-      # Strict TypeScript, both projects (browser and build-time code).
+      # Strict TypeScript: browser code, build-time code and tests.
       - run: npm run typecheck
-      # Builds the example dashboard.html (no token, nothing embedded) and checks that the
-      # old-browser bundle is plain ES5. (Also type-checks; tsc -b skips the work done above.)
+      # Unit tests, then build the example dashboard.html (no token, nothing embedded) and check
+      # that the old-browser bundle is plain ES5 and within its size budget.
       - run: npm run check
+
+  e2e:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      # The dashboard in tests/e2e against a fake Home Assistant, modern and old-browser bundles.
+      - run: npm run test:e2e
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: playwright-report
+          path: |
+            playwright-report/
+            test-results/
+          retention-days: 14

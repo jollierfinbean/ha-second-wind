@@ -1,0 +1,31 @@
+<!--
+  The dashboard the browser tests run against (with the states in states.ts). Not an example:
+  change it together with the tests.
+-->
+<dashboard title="Test home" language="en" theme="dark">
+  <theme name="ocean" base="dark" accent="#00aaff" />
+  <view title="Home" icon="mdi:home" path="home">
+    <clock />
+    <light entity="light.kitchen" name="Kitchen light" />
+    <toggle entity="switch.coffee" name="Coffee" />
+    <sensor entity="sensor.outside" name="Outside" digits="1" />
+    <lock entity="lock.front" name="Front door" />
+    <entities title="Doors and porch">
+      <item entity="binary_sensor.back_door" />
+      <item entity="light.porch" />
+    </entities>
+    <weather entity="weather.home" forecast="daily" width="2" />
+    <link to="room" entity="sensor.room_temperature" name="Room" />
+    <button entity="scene.evening">Evening</button>
+    <action service="light.turn_off" data-entity_id="all" name="All off">Run</action>
+    <card name="Template">Outside is {{ sensor.outside }}</card>
+    <light entity="light.ghost" name="Ghost" />
+  </view>
+  <view title="Other" icon="mdi:dots-horizontal" path="other">
+    <link to="room" name="To the room" />
+  </view>
+  <view title="Room" icon="mdi:sofa" path="room" subview>
+    <cover entity="cover.blinds" name="Blinds" />
+  </view>
+  <view title="Lights" icon="mdi:lightbulb-group" path="lights" type="auto" domains="light" />
+</dashboard>

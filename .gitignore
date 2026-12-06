@@ -1,5 +1,8 @@
 node_modules
 dist
+dist-*
+test-results
+playwright-report
 .env.local
 .env.*.local
 # Your real dashboard (not committed)

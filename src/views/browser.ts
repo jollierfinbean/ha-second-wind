@@ -1,7 +1,8 @@
-import { el, clear } from "../dom.js";
-import { domainOf, nameOf } from "../format.js";
-import { createWidget } from "../widgets.js";
-import { t } from "../i18n.js";
+import { el, clear } from "../dom.ts";
+import { domainOf, nameOf } from "../format.ts";
+import { createWidget, type Widget, type WidgetContext } from "../widgets.ts";
+import { t } from "../i18n.ts";
+import type { HassEntity, ViewConfig } from "../types.ts";
 
 var DOMAIN_ORDER = ["light", "switch", "fan", "cover", "climate", "lock", "media_player", "scene", "script",
   "automation", "input_boolean", "button", "sensor", "binary_sensor", "person", "device_tracker", "weather"];
@@ -10,7 +11,7 @@ var DOMAIN_ORDER = ["light", "switch", "fan", "cover", "climate", "lock", "media
  * "type: auto" view: every entity grouped by domain, with search and a domain filter.
  * view.domains optionally limits which domains are shown.
  */
-export function createBrowserView(view, ctx) {
+export function createBrowserView(view: ViewConfig, ctx: WidgetContext): Widget {
   var root = el("div", "browser");
   var toolbar = el("div", "toolbar");
   var search = el("input");
@@ -23,14 +24,14 @@ export function createBrowserView(view, ctx) {
   root.appendChild(toolbar);
   root.appendChild(content);
 
-  var widgets = new Map(); // entity_id -> widget
+  var widgets = new Map<string, Widget>(); // entity_id -> widget
   var allowed = view.domains;
 
-  function included(id) {
+  function included(id: string): boolean {
     return !allowed || allowed.indexOf(domainOf(id)) !== -1;
   }
 
-  function matches(s) {
+  function matches(s: HassEntity): boolean {
     var q = search.value.trim().toLowerCase();
     var dom = select.value;
     if (dom && domainOf(s.entity_id) !== dom) return false;
@@ -40,7 +41,7 @@ export function createBrowserView(view, ctx) {
 
   function rebuildDomainFilter() {
     var cur = select.value;
-    var seen = {};
+    var seen: Record<string, true> = {};
     ctx.allStates().forEach(function (s) {
       if (included(s.entity_id)) seen[domainOf(s.entity_id)] = true;
     });
@@ -66,14 +67,14 @@ export function createBrowserView(view, ctx) {
     clear(content);
     destroyWidgets();
 
-    var groups = {};
+    var groups: Record<string, HassEntity[]> = {};
     ctx.allStates().forEach(function (s) {
       if (!included(s.entity_id) || !matches(s)) return;
       var d = domainOf(s.entity_id);
       (groups[d] = groups[d] || []).push(s);
     });
 
-    var rank = function (d) { var i = DOMAIN_ORDER.indexOf(d); return i < 0 ? 999 : i; };
+    var rank = function (d: string) { var i = DOMAIN_ORDER.indexOf(d); return i < 0 ? 999 : i; };
     var domains = Object.keys(groups).sort(function (a, b) {
       return rank(a) - rank(b) || (a < b ? -1 : a > b ? 1 : 0);
     });
@@ -100,14 +101,14 @@ export function createBrowserView(view, ctx) {
     ctx.layout(content);
   }
 
-  var searchTimer;
+  var searchTimer: ReturnType<typeof setTimeout> | undefined;
   search.oninput = function () { clearTimeout(searchTimer); searchTimer = setTimeout(render, 150); };
   select.onchange = render;
 
   return {
     el: root,
     entities: "*",
-    update(changedId) {
+    update(changedId?: string | null) {
       if (!changedId) {
         rebuildDomainFilter();
         render();

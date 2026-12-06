@@ -1,0 +1,6 @@
+// Two projects: the browser code (DOM, no Node) and the build-time code (Node, no DOM).
+// `npm run typecheck` (tsc -b) checks both.
+{
+  "files": [],
+  "references": [{ "path": "./tsconfig.app.json" }, { "path": "./tsconfig.node.json" }]
+}

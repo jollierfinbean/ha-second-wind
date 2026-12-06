@@ -25,7 +25,11 @@ build file=env("HA_DASHBOARD", "dashboard.html") out="dist":
 lint:
     npm run lint
 
-# Build and check that the old-browser bundle is plain ES5 (what CI runs)
+# Type-check the TypeScript
+typecheck:
+    npm run typecheck
+
+# Type-check, build and check that the old-browser bundle is plain ES5 (what CI runs)
 check:
     npm run check
 

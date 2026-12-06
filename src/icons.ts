@@ -3,30 +3,31 @@
 // Icons known at build time (dashboard.html + defaults in icon-defaults.js) come bundled in
 // virtual:dashboard. Others – typically icons customized in Home Assistant, which only show up
 // in entity attributes at runtime – are loaded on demand from mdi/<shard>.json, which the build
-// writes next to index.html (see icon-shards.js).
+// writes next to index.html (see icon-shards.ts).
 import dashboard from "virtual:dashboard";
-import { getText } from "./dom.js";
-import { domainOf } from "./format.js";
-import { defaultIcon } from "./icon-defaults.js";
-import { iconKey, shardOf } from "./icon-shards.js";
+import { getText } from "./dom.ts";
+import { domainOf } from "./format.ts";
+import { defaultIcon } from "./icon-defaults.ts";
+import { iconKey, shardOf } from "./icon-shards.ts";
+import type { HassEntity } from "./types.ts";
 
-var SVG_NS = "http://www.w3.org/2000/svg";
+var SVG_NS = "http://www.w3.org/2000/svg" as const;
 var paths = dashboard.icons;  // name -> SVG path data
-var shards = {};             // shard number -> {key: path} once loaded
-var pending = {};            // shard number -> [callbacks] while loading
+var shards: Record<number, Record<string, unknown>> = {};   // shard number -> {key: path} once loaded
+var pending: Record<number, (() => void)[] | undefined> = {}; // shard number -> callbacks while loading
 
-function iconName(spec) {
+function iconName(spec: string): string | null {
   // "hass:" is an old alias for "mdi:" that some integrations still use.
   var m = /^(?:mdi|hass):([a-z0-9-]+)$/.exec(spec || "");
   return m ? m[1] : null;
 }
 
-function hasPath(name) {
+function hasPath(name: string): boolean {
   return Object.prototype.hasOwnProperty.call(paths, name);
 }
 
 // Calls done() once the icon's path is known (or known to be missing).
-function load(name, done) {
+function load(name: string, done: () => void) {
   if (hasPath(name)) return done();
   var key = iconKey(name);
   var n = shardOf(key);
@@ -36,19 +37,23 @@ function load(name, done) {
     done();
   }
   if (shards[n]) return resolve();
-  if (pending[n]) return pending[n].push(resolve);
+  var waiting = pending[n];
+  if (waiting) {
+    waiting.push(resolve);
+    return;
+  }
   pending[n] = [resolve];
   getText("mdi/" + n + ".json")
     .then(function (text) { shards[n] = JSON.parse(text); }, function () { shards[n] = {}; })
     .then(null, function () { shards[n] = {}; }) // invalid JSON
     .then(function () {
-      var cbs = pending[n];
+      var cbs = pending[n] || [];
       delete pending[n];
       cbs.forEach(function (cb) { cb(); });
     });
 }
 
-function svg(path) {
+function svg(path: string): SVGSVGElement {
   var s = document.createElementNS(SVG_NS, "svg");
   s.setAttribute("viewBox", "0 0 24 24");
   s.setAttribute("class", "mdi");
@@ -63,8 +68,9 @@ function svg(path) {
  * `fallback` (an mdi spec) is used if an mdi icon cannot be loaded. Re-rendering the same
  * spec is a no-op, so this is cheap to call on every state update.
  */
-export function setIcon(node, spec, fallback) {
+export function setIcon(node: Element, spec?: string | null, fallback?: string | null) {
   spec = spec || "";
+  var wanted = spec;
   if (node.getAttribute("data-icon") === spec) return;
   node.setAttribute("data-icon", spec);
 
@@ -75,15 +81,16 @@ export function setIcon(node, spec, fallback) {
     node.textContent = spec;
     return;
   }
-  load(name, function () {
-    if (node.getAttribute("data-icon") !== spec) return; // changed meanwhile
+  var found = name;
+  load(found, function () {
+    if (node.getAttribute("data-icon") !== wanted) return; // changed meanwhile
     while (node.firstChild) node.removeChild(node.firstChild);
-    if (hasPath(name)) node.appendChild(svg(paths[name]));
-    else if (fallback && fallback !== spec) {
+    if (hasPath(found)) node.appendChild(svg(paths[found]));
+    else if (fallback && fallback !== wanted) {
       // Fallbacks are default icons, which are bundled, so this renders synchronously.
       node.removeAttribute("data-icon");
       setIcon(node, fallback);
-      node.setAttribute("data-icon", spec); // remember what was asked for
+      node.setAttribute("data-icon", wanted); // remember what was asked for
     }
   });
 }
@@ -92,7 +99,7 @@ export function setIcon(node, spec, fallback) {
  * The icon to show for an entity: the dashboard's icon, else the one set in Home Assistant,
  * else a default for the domain/device class/state. Returns [spec, fallback].
  */
-export function entityIcon(entityId, s, configured) {
+export function entityIcon(entityId: string, s: HassEntity | undefined, configured?: string | null): [string, string] {
   var fallback = defaultIcon(domainOf(entityId), s);
   if (configured) return [configured, fallback];
   var custom = s && s.attributes && s.attributes.icon;

@@ -2,71 +2,77 @@
 // "virtual:dashboard".
 //
 //   import dashboard from "virtual:dashboard";
-//   dashboard.config  – normalized, validated config (see src/config.js)
+//   dashboard.config  – normalized, validated config (see src/config.ts)
 //   dashboard.server  – HA_URL from .env*, else `server` from the dashboard file, else null
 //   dashboard.token   – HA_TOKEN from .env*, else null
 //   dashboard.icons   – SVG paths of the MDI icons known at build time (used + defaults)
 //
-// Every MDI icon is also written to <outDir>/mdi/<shard>.json (see src/icon-shards.js; served
+// Every MDI icon is also written to <outDir>/mdi/<shard>.json (see src/icon-shards.ts; served
 // from memory in dev), so icons customized in Home Assistant can be loaded on demand without
 // bundling all ~7400 icons.
 //
-// The definition is dashboard.html (see dashboard-html.js). HA_DASHBOARD (env or .env*) picks
+// The definition is dashboard.html (see dashboard-html.ts). HA_DASHBOARD (env or .env*) picks
 // another file, e.g. one per device:
 //   HA_DASHBOARD=tablet.html npm run build -- --outDir dist-tablet
 //
 // Errors fail the build (and show the error overlay in dev).
 import fs from "node:fs";
 import path from "node:path";
-import { loadEnv } from "vite";
-import { normalize, defaultConfig } from "./src/config.js";
-import { compileDashboardHtml } from "./dashboard-html.js";
-import * as mdi from "@mdi/js";
-import { ALL_DEFAULT_ICONS } from "./src/icon-defaults.js";
-import { SHARD_COUNT, iconKey, shardOf } from "./src/icon-shards.js";
+import { loadEnv, type Logger, type Plugin } from "vite";
+import { normalize, defaultConfig } from "./src/config.ts";
+import { compileDashboardHtml } from "./dashboard-html.ts";
+import * as mdiExports from "@mdi/js";
+import { ALL_DEFAULT_ICONS } from "./src/icon-defaults.ts";
+import { SHARD_COUNT, iconKey, shardOf } from "./src/icon-shards.ts";
+import type { DashboardBundle, DashboardConfig } from "./src/types.ts";
 
-const iconPath = (name) => (/^[a-z0-9-]+$/.test(name) ? mdi[iconKey(name)] : undefined);
-const iconExists = (name) => typeof iconPath(name) === "string";
+type IconPaths = Record<string, string>;
+const mdi: Partial<IconPaths> = mdiExports;
+
+const iconPath = (name: string) => (/^[a-z0-9-]+$/.test(name) ? mdi[iconKey(name)] : undefined);
+const iconExists = (name: string) => typeof iconPath(name) === "string";
 // Shards are keyed by @mdi/js export name, not icon name: key → name is ambiguous (mdiAlphaABox is
 // "alpha-a-box", mdiMoleculeCo2 is "molecule-co2"), name → key is not.
-let shardsCache = null;
-function shards() {
+let shardsCache: IconPaths[] | null = null;
+function shards(): IconPaths[] {
   if (shardsCache) return shardsCache;
-  shardsCache = [];
-  for (let i = 0; i < SHARD_COUNT; i++) shardsCache.push({});
-  for (const key of Object.keys(mdi)) {
-    if (/^mdi[A-Z0-9]/.test(key) && typeof mdi[key] === "string") shardsCache[shardOf(key)][key] = mdi[key];
+  const list: IconPaths[] = [];
+  for (let i = 0; i < SHARD_COUNT; i++) list.push({});
+  for (const [key, svgPath] of Object.entries(mdi)) {
+    if (/^mdi[A-Z0-9]/.test(key) && typeof svgPath === "string") list[shardOf(key)][key] = svgPath;
   }
-  return shardsCache;
+  return (shardsCache = list);
 }
 
 const missingDefaults = ALL_DEFAULT_ICONS.filter((n) => !iconExists(n));
-if (missingDefaults.length) throw new Error("src/icon-defaults.js uses unknown MDI icons: " + missingDefaults.join(", "));
+if (missingDefaults.length) throw new Error("src/icon-defaults.ts uses unknown MDI icons: " + missingDefaults.join(", "));
 
 const VIRTUAL_ID = "virtual:dashboard";
 const RESOLVED_ID = "\0" + VIRTUAL_ID;
 const DEFAULT_FILE = "dashboard.html";
 
-export default function dashboardPlugin() {
-  let root;
-  let env;
-  let logger;
-  let isBuild;
-  let outDir;
+export default function dashboardPlugin(): Plugin {
+  // Set in configResolved, which runs before every other hook.
+  let root = "";
+  let env: Record<string, string> = {};
+  let logger: Logger;
+  let isBuild = false;
+  let outDir = "";
 
   function resolveFile() {
     return path.resolve(root, env.HA_DASHBOARD || DEFAULT_FILE);
   }
 
-  function compile(file) {
+  function compile(file: string): { config: DashboardConfig; icons: string[] } {
     const name = path.basename(file);
     const { raw, icons } = compileDashboardHtml(fs.readFileSync(file, "utf8"), name, { iconExists });
     try {
       return { config: normalize(raw), icons };
     } catch (e) {
       // Widget errors carry "line N: …"; show them like the parser's own "file:N: …".
-      const m = /^line (\d+): ([\s\S]*)$/.exec(e.message);
-      throw new Error(m ? name + ":" + m[1] + ": " + m[2] : name + " → " + e.message);
+      const message = (e as Error).message;
+      const m = /^line (\d+): ([\s\S]*)$/.exec(message);
+      throw new Error(m ? name + ":" + m[1] + ": " + m[2] : name + " → " + message);
     }
   }
 
@@ -89,8 +95,8 @@ export default function dashboardPlugin() {
     load(id) {
       if (id !== RESOLVED_ID) return;
       const file = resolveFile();
-      let config;
-      let used = [];
+      let config: DashboardConfig;
+      let used: string[] = [];
       if (fs.existsSync(file)) {
         this.addWatchFile(file);
         ({ config, icons: used } = compile(file));
@@ -103,9 +109,13 @@ export default function dashboardPlugin() {
       if (token && isBuild) {
         logger.warn("[ha-dashboard] HA_TOKEN is embedded in the build. Anyone who can load the page can read it.");
       }
-      const icons = {};
-      for (const name of ALL_DEFAULT_ICONS.concat(used)) icons[name] = iconPath(name);
-      return "export default " + JSON.stringify({ config, server: env.HA_URL || config.server || null, token, icons }) + ";";
+      const icons: IconPaths = {};
+      for (const name of ALL_DEFAULT_ICONS.concat(used)) {
+        const svgPath = iconPath(name);
+        if (svgPath) icons[name] = svgPath;
+      }
+      const bundle: DashboardBundle = { config, server: env.HA_URL || config.server || null, token, icons };
+      return "export default " + JSON.stringify(bundle) + ";";
     },
 
     // Icon shards for on-demand loading. Written directly (not emitted as assets) to keep the
@@ -131,7 +141,7 @@ export default function dashboardPlugin() {
       // Reload the page when the dashboard file changes, appears or disappears.
       const file = resolveFile();
       server.watcher.add(file);
-      const reload = (changed) => {
+      const reload = (changed: string) => {
         if (path.resolve(changed) !== file) return;
         const mod = server.moduleGraph.getModuleById(RESOLVED_ID);
         if (mod) server.moduleGraph.invalidateModule(mod);

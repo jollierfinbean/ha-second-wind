@@ -1,12 +1,12 @@
-// Themes are sets of CSS variables. Pure data: the build (dashboard-html.js, src/config.js)
+// Themes are sets of CSS variables. Pure data: the build (dashboard-html.ts, src/config.ts)
 // imports this to validate <theme> elements and theme names.
 //
 // The dark theme's values live in :root in style.css (PostCSS turns them into static fallbacks
 // for browsers without CSS variables, e.g. old Android WebViews, which therefore always show the
-// dark theme). Other themes override variables inline on <html> at runtime (src/theme.js).
+// dark theme). Other themes override variables inline on <html> at runtime (src/theme.ts).
 
 // Every variable a theme may set (without the leading "--"). Keep in sync with :root in style.css.
-export var THEME_VARS = [
+export const THEME_VARS = [
   "bg", "bg-glow", "card", "card-border", "shadow", "radius",
   "text", "muted", "faint",
   "control", "control-active", "track", "badge",
@@ -14,9 +14,17 @@ export var THEME_VARS = [
   "light", "light-soft", "heat", "heat-soft", "cover", "cover-soft",
   "media", "media-soft", "alert", "alert-soft",
   "ok", "err", "warn",
-];
+] as const;
 
-export var BUILTIN_THEMES = {
+export type ThemeVar = (typeof THEME_VARS)[number];
+export type ThemeVars = Partial<Record<ThemeVar, string>>;
+export type BuiltinThemeName = "dark" | "light" | "black";
+
+export function isThemeVar(name: string): name is ThemeVar {
+  return (THEME_VARS as readonly string[]).indexOf(name) !== -1;
+}
+
+export var BUILTIN_THEMES: Record<BuiltinThemeName, ThemeVars> = {
   // Values are in style.css :root.
   dark: {},
 
@@ -65,8 +73,13 @@ export var BUILTIN_THEMES = {
 };
 
 // Pseudo themes that pick a light or dark theme at runtime.
-export var THEME_MODES = ["auto", "sun"];
+export const THEME_MODES = ["auto", "sun"] as const;
+export type ThemeMode = (typeof THEME_MODES)[number];
 
-export function isBuiltinTheme(name) {
+export function isThemeMode(name: string): name is ThemeMode {
+  return (THEME_MODES as readonly string[]).indexOf(name) !== -1;
+}
+
+export function isBuiltinTheme(name: string): name is BuiltinThemeName {
   return Object.prototype.hasOwnProperty.call(BUILTIN_THEMES, name);
 }

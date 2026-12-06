@@ -1,9 +1,14 @@
 // Default MDI icons per domain / device class / state, modelled on Home Assistant's own defaults.
-// Pure data with no DOM access: the build (vite-plugin-dashboard.js) imports ALL_DEFAULT_ICONS to
+// Pure data with no DOM access: the build (vite-plugin-dashboard.ts) imports ALL_DEFAULT_ICONS to
 // bundle these icons and to check that every name exists in @mdi/js.
 
+import type { HassAttributes } from "./types.ts";
+
+/** [icon when "on"/open/active, icon otherwise] */
+type Pair = readonly [string, string];
+
 // [icon when "on"/open/active, icon otherwise]
-var BINARY_SENSOR = {
+var BINARY_SENSOR: Record<string, Pair> = {
   battery: ["battery-alert", "battery"],
   battery_charging: ["battery-charging", "battery"],
   cold: ["snowflake", "thermometer"],
@@ -33,7 +38,7 @@ var BINARY_SENSOR = {
   _default: ["checkbox-marked-circle", "checkbox-blank-circle-outline"],
 };
 
-var SENSOR = {
+var SENSOR: Record<string, string> = {
   apparent_power: "flash",
   aqi: "air-filter",
   atmospheric_pressure: "thermometer-lines",
@@ -73,7 +78,7 @@ var SENSOR = {
   _default: "eye",
 };
 
-var COVER = {
+var COVER: Record<string, Pair> = {
   awning: ["awning-outline", "awning-outline"],
   blind: ["blinds-open", "blinds"],
   curtain: ["curtains", "curtains-closed"],
@@ -86,7 +91,7 @@ var COVER = {
   _default: ["window-shutter-open", "window-shutter"],
 };
 
-var WEATHER = {
+var WEATHER: Record<string, string> = {
   "clear-night": "weather-night",
   cloudy: "weather-cloudy",
   exceptional: "alert-circle-outline",
@@ -106,7 +111,7 @@ var WEATHER = {
 };
 
 // Domains with on/off icons: [on, off]
-var TOGGLE = {
+var TOGGLE: Record<string, Pair | undefined> = {
   automation: ["robot", "robot-off"],
   fan: ["fan", "fan-off"],
   humidifier: ["air-humidifier", "air-humidifier-off"],
@@ -118,7 +123,7 @@ var TOGGLE = {
 };
 
 // Domains with a single icon.
-var DOMAIN = {
+var DOMAIN: Record<string, string | undefined> = {
   alarm_control_panel: "shield-home",
   button: "button-pointer",
   calendar: "calendar",
@@ -166,7 +171,7 @@ var OTHER = {
 
 var ACTIVE = ["on", "open", "opening", "closing", "unlocked", "home", "playing", "detected", "problem"];
 
-function pick(pair, active) {
+function pick(pair: Pair, active: boolean): string {
   return "mdi:" + pair[active ? 0 : 1];
 }
 
@@ -174,21 +179,24 @@ function pick(pair, active) {
  * Default icon for an entity: "mdi:<name>".
  * s may be undefined (entity missing) – then only the domain is used.
  */
-export function defaultIcon(domain, s) {
+export function defaultIcon(domain: string, s?: { state: string; attributes?: HassAttributes } | null): string {
   var state = s ? s.state : "";
-  var a = (s && s.attributes) || {};
+  var a: HassAttributes = (s && s.attributes) || {};
+  var deviceClass = a.device_class || "";
   var active = ACTIVE.indexOf(state) !== -1;
 
-  if (TOGGLE[domain]) return pick(TOGGLE[domain], active);
-  if (DOMAIN[domain]) return "mdi:" + DOMAIN[domain];
+  var toggle = TOGGLE[domain];
+  if (toggle) return pick(toggle, active);
+  var single = DOMAIN[domain];
+  if (single) return "mdi:" + single;
 
   switch (domain) {
     case "binary_sensor":
-      return pick(BINARY_SENSOR[a.device_class] || BINARY_SENSOR._default, state === "on");
+      return pick(BINARY_SENSOR[deviceClass] || BINARY_SENSOR._default, state === "on");
     case "sensor":
-      return "mdi:" + (SENSOR[a.device_class] || SENSOR._default);
+      return "mdi:" + (SENSOR[deviceClass] || SENSOR._default);
     case "cover":
-      return pick(COVER[a.device_class] || COVER._default, state !== "closed");
+      return pick(COVER[deviceClass] || COVER._default, state !== "closed");
     case "weather":
       return "mdi:" + (WEATHER[state] || WEATHER._default);
     case "lock":
@@ -222,12 +230,12 @@ export var UI_ICONS = {
 };
 
 // Every icon name used above, for bundling and validation at build time.
-export var ALL_DEFAULT_ICONS = (function () {
-  var names = [];
-  function add(v) {
+export var ALL_DEFAULT_ICONS: string[] = (function () {
+  var names: string[] = [];
+  function add(v: unknown) {
     if (typeof v === "string") names.push(v);
     else if (Array.isArray(v)) v.forEach(add);
-    else for (var k in v) add(v[k]);
+    else if (v && typeof v === "object") for (var k in v) add((v as Record<string, unknown>)[k]);
   }
   [BINARY_SENSOR, SENSOR, COVER, WEATHER, TOGGLE, DOMAIN, OTHER, UI_ICONS].forEach(add);
   return names.filter(function (n, i) { return names.indexOf(n) === i; });

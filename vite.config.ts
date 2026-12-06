@@ -1,9 +1,9 @@
-import { defineConfig } from "vite";
+import { defineConfig, type Plugin } from "vite";
 import legacy from "@vitejs/plugin-legacy";
 import { transformAsync } from "@babel/core";
-import dashboard from "./vite-plugin-dashboard.js";
+import dashboard from "./vite-plugin-dashboard.ts";
 
-// Keep in sync with "browserslist" in package.json (read by autoprefixer).
+// Keep in sync with "browserslist" in package.json (read by autoprefixer, eslint-plugin-compat, stylelint).
 const targets = ["iOS >= 9", "Safari >= 9", "Android >= 4.4", "Chrome >= 49", "Firefox >= 52", "Edge >= 15", "> 0.5%"];
 
 /**
@@ -11,7 +11,7 @@ const targets = ["iOS >= 9", "Safari >= 9", "Android >= 4.4", "Chrome >= 49", "F
  * (Rolldown's module wrappers use arrow functions). iOS 9 and Android 4.4 cannot parse
  * that, so every legacy chunk is run through Babel once more to get ES5.
  */
-function legacyToES5() {
+function legacyToES5(): Plugin {
   return {
     name: "legacy-to-es5",
     apply: "build",
@@ -27,6 +27,7 @@ function legacyToES5() {
           comments: false,
           presets: [["@babel/preset-env", { targets, modules: false, useBuiltIns: false }]],
         });
+        if (!res || res.code == null) throw new Error("legacy-to-es5: Babel returned no code for " + file.fileName);
         file.code = res.code;
       }
     },

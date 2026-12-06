@@ -1,30 +1,39 @@
 // Lint rules. The important part is the runtime code in src/, which has to run on iOS 9 Safari:
 // eslint-plugin-compat checks global and static browser APIs against the browserslist in
 // package.json, and the restricted-syntax rules catch DOM methods it cannot see (methods on
-// elements and NodeLists). Syntax is handled by Babel and scripts/check-es5.mjs.
+// elements and NodeLists). Syntax is handled by Babel and scripts/check-es5.ts.
 import js from "@eslint/js";
 import compat from "eslint-plugin-compat";
 import globals from "globals";
+import { defineConfig } from "eslint/config";
+import tseslint from "typescript-eslint";
 
-const seeDom = " See src/dom.js.";
+const seeDom = " See src/dom.ts.";
 
-export default [
+export default defineConfig(
   { ignores: ["dist/", "dist-*/", "node_modules/"] },
   js.configs.recommended,
+  tseslint.configs.recommended,
   {
-    // catch (e) {} is fine: ES5 needs the binding anyway.
-    rules: { "no-unused-vars": ["error", { caughtErrors: "none" }] },
+    rules: {
+      // catch (e) {} is fine: ES5 needs the binding anyway.
+      "@typescript-eslint/no-unused-vars": ["error", { caughtErrors: "none" }],
+      // The runtime code uses var and function expressions on purpose (see CLAUDE.md); Babel
+      // turns let/const into var for old browsers anyway.
+      "no-var": "off",
+      "prefer-const": "off",
+    },
   },
 
-  // Build-time code runs in Node.
+  // Build-time code and config files run in Node.
   {
-    files: ["*.js", "scripts/**/*.mjs"],
+    files: ["*.js", "*.ts", "scripts/**/*.ts"],
     languageOptions: { globals: globals.node },
   },
 
   // Runtime code runs in old browsers.
   {
-    files: ["src/**/*.js"],
+    files: ["src/**/*.ts"],
     languageOptions: { globals: globals.browser },
     plugins: { compat },
     settings: {
@@ -60,7 +69,7 @@ export default [
         "error",
         { name: "fetch", message: "No fetch on iOS 9. Use XMLHttpRequest." },
         { name: "URL", message: "No URL constructor on iOS 9." },
-        { name: "Intl", message: "Intl is missing or incomplete on old devices. Format by hand (src/format.js)." },
+        { name: "Intl", message: "Intl is missing or incomplete on old devices. Format by hand (src/format.ts)." },
       ],
       "no-restricted-properties": [
         "error",
@@ -68,4 +77,4 @@ export default [
       ],
     },
   },
-];
+);

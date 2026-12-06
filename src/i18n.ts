@@ -1,8 +1,7 @@
 // UI strings. English is the primary language; other languages are optional translations.
 // Missing keys in a translation fall back to English. Placeholders: {0}, {1}, …
 
-var STRINGS = {
-  en: {
+var EN = {
     // Login / header
     "login.title": "Connect",
     "login.help": "Create a <b>long-lived access token</b> in Home Assistant (Profile → Security → Long-lived access tokens) and paste it below. The token is stored only in this browser's localStorage.",
@@ -147,9 +146,13 @@ var STRINGS = {
     "bs.disconnected": "Disconnected",
     "bs.running": "Running",
     "bs.notRunning": "Not running",
-  },
+};
 
-  fi: {
+export type MessageKey = keyof typeof EN;
+export type LanguageCode = "en" | "fi";
+
+// Translations may leave keys out (English is used); a key English does not have is a type error.
+var FI: Partial<Record<MessageKey, string>> = {
     "login.title": "Yhdistä",
     "login.help": "Luo Home Assistantissa <b>pitkäikäinen käyttöoikeustunnus</b> (Profiili → Turvallisuus → Long-lived access tokens) ja liitä se alle. Tunnus tallennetaan vain tämän selaimen localStorageen.",
     "login.url": "Osoite",
@@ -285,36 +288,46 @@ var STRINGS = {
     "bs.disconnected": "Ei yhteyttä",
     "bs.running": "Käynnissä",
     "bs.notRunning": "Pysähtynyt",
-  },
 };
 
-var lang = "en";
+var STRINGS: Record<LanguageCode, Partial<Record<MessageKey, string>>> = { en: EN, fi: FI };
+var lang: LanguageCode = "en";
 
-export function setLanguage(code) {
-  lang = STRINGS[code] ? code : "en";
+export function setLanguage(code: string) {
+  lang = code === "fi" ? "fi" : "en";
   document.documentElement.lang = lang;
 }
 
-export function hasKey(key) {
-  return key in STRINGS[lang] || key in STRINGS.en;
+/** For keys built at runtime ("state." + state): narrows a string to a known key. */
+export function hasKey(key: string): key is MessageKey {
+  return Object.prototype.hasOwnProperty.call(EN, key);
 }
 
-export function t(key) {
-  var s = key in STRINGS[lang] ? STRINGS[lang][key] : STRINGS.en[key];
-  if (s == null) return key;
-  for (var i = 1; i < arguments.length; i++) s = s.split("{" + (i - 1) + "}").join(String(arguments[i]));
+export function t(key: MessageKey, ...args: (string | number)[]): string {
+  var s = STRINGS[lang][key];
+  if (s == null) s = EN[key];
+  for (var i = 0; i < args.length; i++) s = s.split("{" + i + "}").join(String(args[i]));
   return s;
+}
+
+/** A key from markup (data-i18n): translated if known, else shown as is. */
+function tAny(key: string): string {
+  return hasKey(key) ? t(key) : key;
 }
 
 // Translate static markup: data-i18n → textContent, data-i18n-html → innerHTML,
 // data-i18n-placeholder → placeholder, data-i18n-title → title.
-export function translateDocument(root) {
-  var nodes = (root || document).querySelectorAll("[data-i18n], [data-i18n-html], [data-i18n-placeholder], [data-i18n-title]");
+export function translateDocument(root?: ParentNode) {
+  var nodes = (root || document).querySelectorAll<HTMLElement>("[data-i18n], [data-i18n-html], [data-i18n-placeholder], [data-i18n-title]");
   for (var i = 0; i < nodes.length; i++) {
     var n = nodes[i];
-    if (n.getAttribute("data-i18n")) n.textContent = t(n.getAttribute("data-i18n"));
-    if (n.getAttribute("data-i18n-html")) n.innerHTML = t(n.getAttribute("data-i18n-html"));
-    if (n.getAttribute("data-i18n-placeholder")) n.placeholder = t(n.getAttribute("data-i18n-placeholder"));
-    if (n.getAttribute("data-i18n-title")) n.title = t(n.getAttribute("data-i18n-title"));
+    var text = n.getAttribute("data-i18n");
+    var html = n.getAttribute("data-i18n-html");
+    var placeholder = n.getAttribute("data-i18n-placeholder");
+    var title = n.getAttribute("data-i18n-title");
+    if (text) n.textContent = tAny(text);
+    if (html) n.innerHTML = tAny(html);
+    if (placeholder) n.setAttribute("placeholder", tAny(placeholder));
+    if (title) n.title = tAny(title);
   }
 }

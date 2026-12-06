@@ -1,31 +1,32 @@
 import "./style.css";
 import dashboard from "virtual:dashboard";
-import { HAConnection, wsUrlFrom } from "./ha.js";
-import { $, el, show, clear } from "./dom.js";
-import { setLanguage, t, translateDocument } from "./i18n.js";
-import { createWidget } from "./widgets.js";
-import { createBrowserView } from "./views/browser.js";
-import { layoutGrid } from "./layout.js";
-import { setIcon } from "./icons.js";
-import { UI_ICONS } from "./icon-defaults.js";
-import { initTheme, setThemeMode, themeNames, themeStateChanged } from "./theme.js";
+import { HAConnection, wsUrlFrom, type StatusKind, type Subscription } from "./ha.ts";
+import { $, el, show, clear } from "./dom.ts";
+import { setLanguage, t, hasKey, translateDocument } from "./i18n.ts";
+import { createWidget, watches, type Widget, type WidgetContext } from "./widgets.ts";
+import { createBrowserView } from "./views/browser.ts";
+import { layoutGrid } from "./layout.ts";
+import { setIcon } from "./icons.ts";
+import { UI_ICONS } from "./icon-defaults.ts";
+import { initTheme, setThemeMode, themeNames, themeStateChanged } from "./theme.ts";
+import type { HassEntity, ViewConfig } from "./types.ts";
 
-// Compiled from dashboard.html at build time (vite-plugin-dashboard.js).
+// Compiled from dashboard.html at build time (vite-plugin-dashboard.ts).
 var config = dashboard.config;
 var LS_URL = "ha_url";
 var LS_TOKEN = "ha_token";
 var LS_THEME = "ha_theme";
 
-var states = new Map(); // entity_id -> state object
-var mounted = [];       // widgets of the current view
-var conn = null;
+var states = new Map<string, HassEntity>(); // entity_id -> state object
+var mounted: Widget[] = [];                  // widgets of the current view
+var conn: HAConnection | null = null;
 var ready = false;      // initial states received
 
 // localStorage can throw (old Safari in private mode).
 var storage = {
-  get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
-  set(k, v) { try { localStorage.setItem(k, v); } catch (e) { /* ignore */ } },
-  remove(k) { try { localStorage.removeItem(k); } catch (e) { /* ignore */ } },
+  get(k: string): string | null { try { return localStorage.getItem(k); } catch (e) { return null; } },
+  set(k: string, v: string) { try { localStorage.setItem(k, v); } catch (e) { /* ignore */ } },
+  remove(k: string) { try { localStorage.removeItem(k); } catch (e) { /* ignore */ } },
 };
 
 // A token saved on this device overrides the one built into the page.
@@ -33,10 +34,10 @@ function currentUrl() { return storage.get(LS_URL) || dashboard.server || ""; }
 function currentToken() { return storage.get(LS_TOKEN) || dashboard.token || ""; }
 
 // Subscriptions shared by all connections (see HAConnection.subscribe).
-var subscriptions = [];
+var subscriptions: Subscription[] = [];
 
 // API handed to widgets.
-var ctx = {
+var ctx: WidgetContext = {
   // Returns unsubscribe(). Widgets are only created after the first connection.
   subscribe(msg, onEvent, onError) {
     return conn ? conn.subscribe(msg, onEvent, onError) : function () {};
@@ -46,7 +47,7 @@ var ctx = {
   layout(container) { layoutAll(container); },
   callService(domain, service, entityId, data) {
     if (!conn) return;
-    conn.callService(domain, service, entityId, data).catch(function (e) {
+    conn.callService(domain, service, entityId, data).catch(function (e: Error) {
       console.error(e);
       setStatus("err", t("status.serviceFailed", e.message));
       setTimeout(function () {
@@ -61,7 +62,7 @@ var ctx = {
 // The corner dot always shows the state; the banner only when something is wrong.
 // detail: a longer explanation, shown in the settings panel (tap the banner to open it).
 // failures: attempts in a row that never connected (see HAConnection).
-function setStatus(kind, text, detail, failures) {
+function setStatus(kind: StatusKind, text: string, detail?: string, failures?: number) {
   $("dot").className = "dot " + kind;
   $("dot").title = text;
   var banner = $("banner");
@@ -77,11 +78,11 @@ function setStatus(kind, text, detail, failures) {
   else if (failures === 1) showSettings(message);
 }
 
-function isShown(node) {
+function isShown(node: HTMLElement): boolean {
   return !/(^|\s)hidden(\s|$)/.test(node.className);
 }
 
-function connect(url, token) {
+function connect(url: string, token: string) {
   $("loginErr").textContent = "";
   var urlError = checkUrl(url);
   if (urlError) {
@@ -121,20 +122,20 @@ function connect(url, token) {
 }
 
 // Returns an error message for a URL that cannot be connected to, else null.
-function checkUrl(url) {
+function checkUrl(url: string): string | null {
   // Browsers refuse ws:// from an https page (mixed content), with an unhelpful error.
   if (location.protocol === "https:" && /^(http|ws):/i.test(url)) return t("err.mixedContent");
   try {
     wsUrlFrom(url);
     return null;
   } catch (e) {
-    return t("err.invalidUrl", e.message);
+    return t("err.invalidUrl", (e as Error).message);
   }
 }
 
 function connectFromForm() {
-  var url = $("urlInput").value.trim();
-  var token = $("tokenInput").value.trim();
+  var url = $<HTMLInputElement>("urlInput").value.trim();
+  var token = $<HTMLInputElement>("tokenInput").value.trim();
   if (!url || (!token && !dashboard.token)) {
     $("loginErr").textContent = t("login.missing");
     return;
@@ -151,7 +152,7 @@ function connectFromForm() {
 
 function forgetToken() {
   storage.remove(LS_TOKEN);
-  $("tokenInput").value = "";
+  $<HTMLInputElement>("tokenInput").value = "";
   if (dashboard.token) {
     connect(currentUrl(), dashboard.token);
     return;
@@ -167,12 +168,12 @@ function forgetToken() {
 
 // ---------- Screens ----------
 
-function showSettings(err) {
+function showSettings(err?: string) {
   show($("login"), true);
   show($("dashboard"), false);
   show($("tabs"), false);
-  $("urlInput").value = currentUrl();
-  $("tokenInput").value = storage.get(LS_TOKEN) || "";
+  $<HTMLInputElement>("urlInput").value = currentUrl();
+  $<HTMLInputElement>("tokenInput").value = storage.get(LS_TOKEN) || "";
   show($("embeddedNote"), !!dashboard.token && !storage.get(LS_TOKEN));
   show($("forgetBtn"), !!storage.get(LS_TOKEN));
   show($("closeBtn"), ready);
@@ -183,16 +184,15 @@ function showSettings(err) {
 
 // ---------- Theme picker (per device) ----------
 
-function themeLabel(name) {
+function themeLabel(name: string): string {
   var key = "theme." + name;
-  var label = t(key);
-  return label === key ? name : label;
+  return hasKey(key) ? t(key) : name;
 }
 
 function fillThemeSelect() {
-  var sel = $("themeSelect");
+  var sel = $<HTMLSelectElement>("themeSelect");
   clear(sel);
-  var options = [["", t("theme.default", themeLabel(config.theme))], ["auto", themeLabel("auto")], ["sun", themeLabel("sun")]];
+  var options: [string, string][] = [["", t("theme.default", themeLabel(config.theme))], ["auto", themeLabel("auto")], ["sun", themeLabel("sun")]];
   themeNames().forEach(function (n) { options.push([n, themeLabel(n)]); });
   options.forEach(function (o) {
     var opt = el("option", null, o[1]);
@@ -203,7 +203,7 @@ function fillThemeSelect() {
 }
 
 function onThemeChange() {
-  var v = $("themeSelect").value;
+  var v = $<HTMLSelectElement>("themeSelect").value;
   if (v) storage.set(LS_THEME, v);
   else storage.remove(LS_THEME);
   setThemeMode(v || null);
@@ -217,7 +217,7 @@ function showDashboard() {
 
 // ---------- Views ----------
 
-function currentView() {
+function currentView(): ViewConfig {
   var hash = location.hash.replace(/^#/, "");
   try {
     hash = decodeURIComponent(hash);
@@ -230,7 +230,7 @@ function currentView() {
   return config.views[0];
 }
 
-function viewByPath(path) {
+function viewByPath(path: string): ViewConfig | null {
   for (var i = 0; i < config.views.length; i++) {
     if (config.views[i].path === path) return config.views[i];
   }
@@ -239,17 +239,18 @@ function viewByPath(path) {
 
 // Where a subview's back button goes: back="…", else the view we came from if it links here,
 // else the first view that links here, else the first tab.
-var previousPath = null;
+var previousPath: string | null = null;
 
-function backTarget(view) {
-  if (view.back) return viewByPath(view.back);
-  var links = view.backlinks || [];
-  if (previousPath && links.indexOf(previousPath) !== -1) return viewByPath(previousPath);
-  if (links.length) return viewByPath(links[0]);
-  return tabViews()[0];
+function backTarget(view: ViewConfig): ViewConfig {
+  var target: ViewConfig | null = null;
+  if (view.back) target = viewByPath(view.back);
+  else if (previousPath && view.backlinks.indexOf(previousPath) !== -1) target = viewByPath(previousPath);
+  else if (view.backlinks.length) target = viewByPath(view.backlinks[0]);
+  // The build checks these paths, so this fallback is only for safety.
+  return target || tabViews()[0];
 }
 
-function tabViews() {
+function tabViews(): ViewConfig[] {
   return config.views.filter(function (v) { return !v.subview; });
 }
 
@@ -295,7 +296,7 @@ function unmount() {
   clear($("content"));
 }
 
-function mount(w, parent) {
+function mount(w: Widget, parent: HTMLElement) {
   mounted.push(w);
   parent.appendChild(w.el);
 }
@@ -333,20 +334,20 @@ function renderView() {
   layoutAll(content);
 }
 
-var lastRendered = null;
+var lastRendered: ViewConfig | null = null;
 
-function layoutAll(container) {
+function layoutAll(container?: HTMLElement) {
   var view = currentView();
-  var grids = (container || $("content")).querySelectorAll(".grid");
+  var grids = (container || $("content")).querySelectorAll<HTMLElement>(".grid");
   for (var i = 0; i < grids.length; i++) layoutGrid(grids[i], view.columns || config.columns);
 }
 
 // Forward a state change to widgets. changedId === null → update everything.
-function notify(changedId) {
+function notify(changedId: string | null) {
   themeStateChanged(changedId);
   mounted.forEach(function (w) {
     if (changedId === null) w.update(null);
-    else if (w.entities === "*" || w.entities.indexOf(changedId) !== -1) w.update(changedId);
+    else if (watches(w, changedId)) w.update(changedId);
   });
 }
 
@@ -359,7 +360,7 @@ document.title = config.title;
 setIcon($("settingsBtn"), "mdi:" + UI_ICONS.settings);
 
 $("connectBtn").onclick = connectFromForm;
-$("tokenInput").onkeydown = function (e) { if (e.keyCode === 13) connectFromForm(); };
+$("tokenInput").onkeydown = function (e: KeyboardEvent) { if (e.keyCode === 13) connectFromForm(); };
 $("forgetBtn").onclick = forgetToken;
 $("settingsBtn").onclick = function () { showSettings(); };
 $("closeBtn").onclick = showDashboard;
@@ -372,7 +373,7 @@ document.addEventListener("visibilitychange", function () {
 document.addEventListener("touchstart", function () {}, true);
 window.onhashchange = renderView;
 
-var resizeTimer;
+var resizeTimer: ReturnType<typeof setTimeout> | undefined;
 window.onresize = function () {
   clearTimeout(resizeTimer);
   resizeTimer = setTimeout(function () { layoutAll(); }, 100);

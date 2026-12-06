@@ -1,0 +1,234 @@
+// Build-time compiler: dashboard.html → raw config object.
+// The result goes through src/config.js normalize() for validation and defaults.
+//
+//   <dashboard title="Home" language="en" server="https://…" columns="4">
+//     <view title="Home" icon="🏠" path="home">
+//       <clock width="2" height="2" />
+//       <heading>Living room</heading>
+//       <light entity="light.kitchen" name="Kitchen" />
+//       <column> <sensor entity="sensor.a" /> <sensor entity="sensor.b" /> </column>
+//       <entities title="Lights"> <item entity="light.a" /> <item entity="light.b" name="B" /> </entities>
+//       <button entity="scene.movie_night">Movie night</button>
+//       <action service="light.turn_off" data-entity_id="all">All lights off</action>
+//       <card width="2"><b>Inside</b> {{ sensor.temperature }}</card>
+//     </view>
+//   </dashboard>
+//
+// htmlparser2 is used instead of a spec HTML parser because it honours self-closing custom tags
+// (<light … />); a browser-style parser would silently nest every following widget inside them.
+import { parseDocument } from "htmlparser2";
+import { WIDGET_TYPES } from "./src/widget-types.js";
+import { THEME_VARS } from "./src/themes.js";
+
+// Tag → widget type. Everything in WIDGET_TYPES is a tag of the same name, plus layout tags.
+const LAYOUT_TAGS = { row: "row", column: "column" };
+// Leaf widgets whose text content means something.
+const TEXT_FIELD = { heading: "text", button: "label", action: "label" };
+
+const NUMBER_ATTRS = ["width", "height", "columns", "digits", "step", "count"];
+
+// Allowed attributes per tag, so typos (widht="2") fail the build instead of being ignored.
+// "data" also allows data-* attributes.
+const COMMON = ["name", "icon", "width", "height"];
+const ENTITY = COMMON.concat(["entity"]);
+const ALLOWED_ATTRS = {
+  dashboard: ["title", "language", "server", "columns", "theme", "light-theme", "dark-theme"],
+  theme: ["name", "base"].concat(THEME_VARS),
+  view: ["title", "icon", "path", "columns", "type", "domains", "subview", "back"],
+  link: COMMON.concat(["to", "href", "entity"]),
+  item: ["entity", "name", "icon"],
+  entity: ENTITY, toggle: ENTITY, cover: ENTITY, lock: ENTITY, media: ENTITY,
+  weather: ENTITY.concat(["forecast", "count"]),
+  forecast: ENTITY.concat(["forecast", "count"]),
+  light: ENTITY.concat(["slider"]),
+  sensor: ENTITY.concat(["digits"]),
+  climate: ENTITY.concat(["step"]),
+  button: ENTITY.concat(["service", "label", "data"]),
+  action: COMMON.concat(["entity", "service", "label", "data"]),
+  entities: COMMON.concat(["title"]),
+  heading: ["text"],
+  clock: COMMON.concat(["seconds", "date"]),
+  sun: ENTITY,
+  card: COMMON.concat(["digits"]),
+  row: ["width", "height"],
+  column: ["width", "height"],
+};
+const BOOLEAN_ATTRS = ["seconds", "date", "slider", "subview"];
+
+/**
+ * options.iconExists(name) → boolean, used to validate icon="mdi:…" attributes.
+ * Returns { raw, icons } where icons lists every mdi icon name the file uses.
+ */
+export function compileDashboardHtml(source, fileName, options) {
+  const iconExists = (options && options.iconExists) || (() => true);
+  const icons = [];
+  const doc = parseDocument(source, {
+    recognizeSelfClosing: true,
+    withStartIndices: true,
+    withEndIndices: true,
+    lowerCaseTags: true,
+    lowerCaseAttributeNames: true,
+  });
+
+  const lineOf = (index) => source.slice(0, index).split("\n").length;
+  const failAt = (index, msg) => {
+    throw new Error(fileName + ":" + lineOf(index) + ": " + msg);
+  };
+  const fail = (node, msg) => failAt(node.startIndex, msg);
+
+  const elements = (node) => node.children.filter((c) => c.type === "tag");
+  const assertNoText = (node, what) => {
+    for (const c of node.children) {
+      if (c.type === "text" && c.data.trim()) {
+        // Point at the text itself, not at the newline the text node starts with.
+        const at = c.startIndex + (c.data.length - c.data.replace(/^\s+/, "").length);
+        failAt(at, "unexpected text " + JSON.stringify(c.data.trim().slice(0, 30)) + " " + what + ". Put free-form content inside <card>.");
+      }
+    }
+  };
+  const textOf = (node) =>
+    node.children
+      .map((c) => (c.type === "text" ? c.data : c.type === "tag" ? fail(c, "<" + node.name + "> can only contain text") : ""))
+      .join("")
+      .replace(/\s+/g, " ")
+      .trim();
+
+  // Attribute value typing: known numeric/boolean attributes, data-* values auto-typed.
+  function attrs(node) {
+    const out = {};
+    const allowed = ALLOWED_ATTRS[node.name] || [];
+    for (const [name, value] of Object.entries(node.attribs)) {
+      const key = name.startsWith("data-") ? "data" : name;
+      if (!allowed.includes(key)) {
+        fail(node, "<" + node.name + "> has no attribute \"" + name + "\". Allowed: " + (allowed.join(", ") || "none") +
+          (allowed.includes("data") ? ", data-*" : ""));
+      }
+      if (name === "data") {
+        let parsed;
+        try {
+          parsed = JSON.parse(value);
+        } catch (e) {
+          fail(node, "data='…' must be JSON: " + e.message);
+        }
+        if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) fail(node, "data='…' must be a JSON object, e.g. data='{\"brightness_pct\": 50}'");
+        out.data = Object.assign(out.data || {}, parsed);
+      } else if (name.startsWith("data-")) {
+        out.data = out.data || {};
+        out.data[name.slice(5)] = autoType(value);
+      } else if (NUMBER_ATTRS.includes(name)) {
+        if (!/^\d+(\.\d+)?$/.test(value)) fail(node, name + '="' + value + '" must be a number');
+        out[name] = Number(value);
+      } else if (name === "icon" && /^(mdi|hass):/.test(value)) {
+        const icon = value.replace(/^hass:/, "mdi:").slice(4);
+        if (!iconExists(icon)) fail(node, 'unknown icon "' + value + '". Browse icons at https://pictogrammers.com/library/mdi/');
+        if (!icons.includes(icon)) icons.push(icon);
+        out.icon = "mdi:" + icon;
+      } else if (BOOLEAN_ATTRS.includes(name)) {
+        // <clock seconds> → true, date="false" → false
+        if (value !== "" && value !== "true" && value !== "false") fail(node, name + '="' + value + '" must be true or false');
+        out[name] = value !== "false";
+      } else {
+        out[name] = value;
+      }
+    }
+    return out;
+  }
+
+  function widget(node) {
+    const tag = node.name;
+    const base = { __line: lineOf(node.startIndex) };
+
+    if (LAYOUT_TAGS[tag]) {
+      assertNoText(node, "in <" + tag + ">");
+      return Object.assign(base, attrs(node), { type: "stack", direction: LAYOUT_TAGS[tag], widgets: elements(node).map(widget) });
+    }
+    if (tag === "card") {
+      // Inner HTML is copied verbatim from the source (only {{ }} bindings are processed later).
+      const first = node.children[0];
+      const last = node.children[node.children.length - 1];
+      const html = first ? source.slice(first.startIndex, last.endIndex + 1) : "";
+      return Object.assign(base, attrs(node), { type: "card", html });
+    }
+    if (tag === "entities") {
+      assertNoText(node, "in <entities>");
+      const items = elements(node).map((item) => {
+        if (item.name !== "item") fail(item, "<entities> can only contain <item entity=\"…\"> elements, not <" + item.name + ">");
+        if (elements(item).length) fail(item, "<item> cannot contain other elements. Close it with /> or </item>.");
+        return Object.assign({ __line: lineOf(item.startIndex) }, attrs(item));
+      });
+      return Object.assign(base, attrs(node), { type: "entities", entities: items });
+    }
+    if (WIDGET_TYPES.includes(tag) && tag !== "stack") {
+      const kids = elements(node);
+      if (kids.length) {
+        fail(kids[0], "<" + tag + "> cannot contain <" + kids[0].name + ">. Did you forget to close <" + tag + "> (use /> or </" + tag + ">)?");
+      }
+      const out = Object.assign(base, attrs(node), { type: tag });
+      if (TEXT_FIELD[tag]) {
+        const text = textOf(node);
+        if (text) out[TEXT_FIELD[tag]] = text;
+      } else {
+        assertNoText(node, "in <" + tag + ">");
+      }
+      return out;
+    }
+    const known = WIDGET_TYPES.filter((t) => t !== "stack").concat(Object.keys(LAYOUT_TAGS)).join(", ");
+    return fail(node, "unknown tag <" + tag + ">. Known widget tags: " + known);
+  }
+
+  function view(node) {
+    assertNoText(node, "in <view>");
+    const out = Object.assign({ __line: lineOf(node.startIndex) }, attrs(node));
+    if (typeof out.domains === "string") out.domains = out.domains.split(/[\s,]+/).filter(Boolean);
+    const kids = elements(node);
+    if (out.type === "auto") {
+      if (kids.length) fail(kids[0], "an auto view cannot contain widgets");
+    } else {
+      out.widgets = kids.map(widget);
+    }
+    return out;
+  }
+
+  // Root: exactly one <dashboard>.
+  const roots = elements(doc);
+  assertNoText(doc, "outside <dashboard>");
+  if (roots.length !== 1 || roots[0].name !== "dashboard") {
+    throw new Error(fileName + ": the file must contain exactly one <dashboard> element at the top level");
+  }
+  const root = roots[0];
+  assertNoText(root, "in <dashboard>");
+  const raw = attrs(root);
+  // <theme> elements may sit anywhere directly under <dashboard>.
+  raw.themes = elements(root)
+    .filter((k) => k.name === "theme")
+    .map((th) => {
+      if (elements(th).length || th.children.some((c) => c.type === "text" && c.data.trim())) {
+        fail(th, "<theme> takes attributes only. Close it with /> or </theme>.");
+      }
+      return Object.assign({ __line: lineOf(th.startIndex) }, attrs(th));
+    });
+  const kids = elements(root).filter((k) => k.name !== "theme");
+  const viewKids = kids.filter((k) => k.name === "view");
+
+  if (viewKids.length && viewKids.length !== kids.length) {
+    const odd = kids.find((k) => k.name !== "view");
+    fail(odd, "<dashboard> contains <view> elements, so <" + odd.name + "> must go inside a <view>");
+  }
+  // Widgets directly under <dashboard> form a single implicit view.
+  raw.views = viewKids.length ? viewKids.map(view) : [{ title: raw.title || "Home", widgets: kids.map(widget) }];
+  return { raw, icons };
+}
+
+function autoType(v) {
+  if (v === "true") return true;
+  if (v === "false") return false;
+  if (/^-?\d+(\.\d+)?$/.test(v)) return Number(v);
+  if (/^[[{]/.test(v)) {
+    try {
+      return JSON.parse(v);
+    } catch (e) {
+      /* fall through: keep as string */
+    }
+  }
+  return v;
+}

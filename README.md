@@ -377,4 +377,4 @@ The build enforces the rest:
 
 ## License
 
-Icons: [Material Design Icons](https://github.com/Templarian/MaterialDesign) (Apache-2.0).
+[MIT](LICENSE). Icons: [Material Design Icons](https://github.com/Templarian/MaterialDesign) (Apache-2.0).

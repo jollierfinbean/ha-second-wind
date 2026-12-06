@@ -5,10 +5,26 @@ updates:
     directory: /
     schedule:
       interval: weekly
+    # A dependency goes to the first group that matches it.
     groups:
-      # Minor and patch updates in one pull request; major versions get their own.
+      # Packages that must move together; separate pull requests would each fail npm ci.
+      eslint:
+        patterns: ["eslint", "@eslint/*"]
+      vite:
+        patterns: ["vite", "@vitejs/*", "vitest"]
+      babel:
+        patterns: ["@babel/*"]
+      # Other minor and patch updates in one pull request; major versions get their own.
       minor-and-patch:
         update-types: [minor, patch]
+    ignore:
+      # typescript-eslint supports TypeScript only up to a given version (see its peerDependencies);
+      # move TypeScript to a new major version by hand once it does.
+      - dependency-name: typescript
+        update-types: ["version-update:semver-major"]
+      # The types must match the Node version CI and the engines field use (22), not the newest.
+      - dependency-name: "@types/node"
+        update-types: ["version-update:semver-major"]
   - package-ecosystem: github-actions
     directory: /
     schedule:

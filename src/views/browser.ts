@@ -1,6 +1,6 @@
 import { el, clear } from "../dom.ts";
 import { domainOf, nameOf } from "../format.ts";
-import { createWidget, type Widget, type WidgetContext } from "../widgets.ts";
+import { createWidget, type Widget, type WidgetContext } from "../widgets/index.ts";
 import { t } from "../i18n.ts";
 import { widgetTypeFor } from "../widget-types.ts";
 import type { HassEntity, ViewConfig } from "../types.ts";

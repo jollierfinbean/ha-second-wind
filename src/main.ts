@@ -6,7 +6,7 @@ import dashboard from "virtual:dashboard";
 import { HAConnection, checkUrl, type StatusKind, type Subscription } from "./ha.ts";
 import { $, el, show, clear } from "./dom.ts";
 import { setLanguage, t, translateDocument } from "./i18n.ts";
-import { createWidget, watches, type Widget, type WidgetContext } from "./widgets.ts";
+import { createWidget, watches, type Widget, type WidgetContext } from "./widgets/index.ts";
 import { createBrowserView } from "./views/browser.ts";
 import { layoutGrid } from "./layout.ts";
 import { setIcon } from "./icons.ts";

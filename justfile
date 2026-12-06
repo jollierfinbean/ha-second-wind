@@ -21,6 +21,10 @@ dev:
 build file=env("HA_DASHBOARD", "dashboard.html") out="dist":
     HA_DASHBOARD={{ quote(file) }} npx vite build --outDir {{ quote(out) }}
 
+# Build and check that the old-browser bundle is plain ES5 (what CI runs)
+check:
+    npm run check
+
 # Build and serve dist/, also for testing on old devices
 preview: build
     npm run preview

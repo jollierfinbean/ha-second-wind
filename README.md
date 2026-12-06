@@ -54,11 +54,12 @@ With [just](https://github.com/casey/just) installed, the common commands have s
 | `just dev` | Dev server with live reload (modern browsers only). |
 | `just build` | Production build into `dist/`, including the old-browser bundle. |
 | `just build hallway.html dist-hallway` | Builds another dashboard file into another folder. |
+| `just check` | Builds and checks that the old-browser bundle is plain ES5. GitHub Actions runs the same check. |
 | `just preview` | Builds and serves `dist/`. Use this to test on old devices. |
 | `just deploy [target]` | Builds and copies to Home Assistant (see [Deployment](#deployment)). |
 | `just clean` | Removes the build output. |
 
-Without just, use `npm run dev`, `npm run build` and `npm run preview`.
+Without just, use `npm run dev`, `npm run build`, `npm run check` and `npm run preview`.
 
 ## Writing a dashboard
 

@@ -12,11 +12,12 @@ English is the primary language for UI, code, comments and docs; Finnish is an o
 just setup          # npm install + create .env.local from .env.example
 just dev            # vite dev server (--host, port 5173)
 just build          # dashboard.html → dist/   (just build tablet.html dist-tablet)
+just check          # build + scripts/check-es5.mjs (what GitHub Actions runs)
 just preview        # build, then serve dist/ on port 4173 (--host, for testing on real devices)
 just deploy [dest]  # build + rsync dist/ to HA_DEPLOY or a given path/user@host:path
 ```
 
-There are no tests and no linter. To check a change, run a build: errors in `dashboard.html` (unknown tags or attributes, bad entity IDs, missing link targets) fail the build with a line number. Then load the page.
+There are no tests and no linter. To check a change, run `just check`: errors in `dashboard.html` (unknown tags or attributes, bad entity IDs, missing link targets) fail the build with a line number. Then load the page.
 
 Settings come from `.env.local`, which git ignores:
 - `HA_TOKEN` is embedded in the bundle.
@@ -81,4 +82,4 @@ The target is iOS 9.3.5 Safari on an iPad 2. It has no CSS grid and does not tru
 - Grid only inside `@supports`, with a flexbox fallback; `src/layout.js` picks between them at runtime.
 - Colours must be CSS variables from `THEME_VARS`. PostCSS adds static fallbacks and `-webkit-` prefixes.
 
-**Build:** `@vitejs/plugin-legacy` builds the old-browser bundle. A custom Babel pass (`legacyToES5` in `vite.config.js`) and Terser with `ecma: 5` make sure it is ES5. After a build, check that no ES2015+ syntax got into the legacy chunks in `dist/`.
+**Build:** `@vitejs/plugin-legacy` builds the old-browser bundle. A custom Babel pass (`legacyToES5` in `vite.config.js`) and Terser with `ecma: 5` make sure it is ES5. `scripts/check-es5.mjs` parses the legacy chunks and inline `nomodule` scripts in `dist/` with acorn (`ecmaVersion: 5`) and fails on anything newer.

@@ -1,5 +1,7 @@
 # Second Wind
 
+[![Build](https://github.com/jollierfinbean/ha-second-wind/actions/workflows/build.yml/badge.svg)](https://github.com/jollierfinbean/ha-second-wind/actions/workflows/build.yml)
+
 Second Wind is a lightweight Home Assistant dashboard for wall tablets and old devices. It runs on iOS 9+
 (the first iPad Air / iPad mini 2) and Android 4.4+, where the official Home Assistant frontend
 no longer loads.

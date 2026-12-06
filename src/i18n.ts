@@ -152,8 +152,8 @@ var EN = {
 export type MessageKey = keyof typeof EN;
 export type LanguageCode = "en" | "fi";
 
-// Translations may leave keys out (English is used); a key English does not have is a type error.
-var FI: Partial<Record<MessageKey, string>> = {
+// Every language has every key: a missing or extra key is a type error.
+var FI: Record<MessageKey, string> = {
     "login.title": "Yhdistä",
     "login.help": "Luo Home Assistantissa <b>pitkäikäinen käyttöoikeustunnus</b> (Profiili → Turvallisuus → Long-lived access tokens) ja liitä se alle. Tunnus tallennetaan vain tämän selaimen localStorageen.",
     "login.url": "Osoite",
@@ -290,7 +290,8 @@ var FI: Partial<Record<MessageKey, string>> = {
     "bs.notRunning": "Pysähtynyt",
 };
 
-var STRINGS: Record<LanguageCode, Partial<Record<MessageKey, string>>> = { en: EN, fi: FI };
+/** All UI strings by language (exported for the tests). */
+export var STRINGS: Record<LanguageCode, Record<MessageKey, string>> = { en: EN, fi: FI };
 var lang: LanguageCode = "en";
 
 export function setLanguage(code: string) {
@@ -305,7 +306,6 @@ export function hasKey(key: string): key is MessageKey {
 
 export function t(key: MessageKey, ...args: (string | number)[]): string {
   var s = STRINGS[lang][key];
-  if (s == null) s = EN[key];
   for (var i = 0; i < args.length; i++) s = s.split("{" + i + "}").join(String(args[i]));
   return s;
 }

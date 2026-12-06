@@ -57,12 +57,13 @@ With [just](https://github.com/casey/just) installed, the common commands have s
 | `just build` | Production build into `dist/`, including the old-browser bundle. |
 | `just build hallway.html dist-hallway` | Builds another dashboard file into another folder. |
 | `just lint` | Flags browser APIs and CSS that old browsers don't support. |
-| `just check` | Builds and checks that the old-browser bundle is plain ES5. GitHub Actions runs the same check. |
+| `just typecheck` | Type-checks the TypeScript. |
+| `just check` | Type-checks, builds and checks that the old-browser bundle is plain ES5. GitHub Actions runs the same check. |
 | `just preview` | Builds and serves `dist/`. Use this to test on old devices. |
 | `just deploy [target]` | Builds and copies to Home Assistant (see [Deployment](#deployment)). |
 | `just clean` | Removes the build output. |
 
-Without just, use `npm run dev`, `npm run build`, `npm run lint`, `npm run check` and `npm run preview`.
+Without just, use `npm run dev`, `npm run build`, `npm run lint`, `npm run typecheck`, `npm run check` and `npm run preview`.
 
 ## Writing a dashboard
 
@@ -330,36 +331,37 @@ for settings: server, token and theme.
 ## How it works
 
 ```
-dashboard.html ──build──▶ dashboard-html.js (parse tags, check attributes)
-                          src/config.js     (validate, normalize)
+dashboard.html ──build──▶ dashboard-html.ts (parse tags, check attributes)
+                          src/config.ts     (validate, normalize)
                           └─▶ virtual:dashboard (plain data in the JS bundle)
 
-browser:  src/main.js ── src/ha.js (WebSocket) ── src/widgets.js (render, update on state changes)
+browser:  src/main.ts ── src/ha.ts (WebSocket) ── src/widgets.ts (render, update on state changes)
 ```
 
 | File | Purpose |
 | --- | --- |
-| `dashboard-html.js` | Turns `dashboard.html` into data. Lists the allowed tags and attributes. |
-| `src/config.js` | Validates widgets, sizes, themes and templates. |
-| `vite-plugin-dashboard.js` | Provides the `virtual:dashboard` module, bundles icons, writes `mdi/` shards. |
-| `src/widgets.js` | Every widget type (`FACTORIES`). |
-| `src/widget-types.js` | Widget type names and the default widget per domain. |
-| `src/layout.js` | Grid columns, spans and text fitting. |
-| `src/ha.js` | WebSocket client: auth, states, services, subscriptions, heartbeat, reconnect. |
-| `src/themes.js`, `src/theme.js` | Theme definitions and runtime switching. |
-| `src/icon-defaults.js`, `src/icons.js` | Default icons and SVG rendering. |
-| `src/format.js`, `src/i18n.js` | State formatting and translations. |
+| `dashboard-html.ts` | Turns `dashboard.html` into data. Lists the allowed tags and attributes. |
+| `src/types.ts` | Shared types: the dashboard config, widget configs, Home Assistant states. |
+| `src/config.ts` | Validates widgets, sizes, themes and templates. |
+| `vite-plugin-dashboard.ts` | Provides the `virtual:dashboard` module, bundles icons, writes `mdi/` shards. |
+| `src/widgets.ts` | Every widget type (`FACTORIES`). |
+| `src/widget-types.ts` | Widget type names and the default widget per domain. |
+| `src/layout.ts` | Grid columns, spans and text fitting. |
+| `src/ha.ts` | WebSocket client: auth, states, services, subscriptions, heartbeat, reconnect. |
+| `src/themes.ts`, `src/theme.ts` | Theme definitions and runtime switching. |
+| `src/icon-defaults.ts`, `src/icons.ts` | Default icons and SVG rendering. |
+| `src/format.ts`, `src/i18n.ts` | State formatting and translations. |
 | `src/style.css` | All styles. The dark theme is in `:root`. |
 
 ### Adding a widget type
 
-1. Write a factory in `src/widgets.js`. It returns `{ el, entities, update(changedId), destroy? }`.
+1. Write a factory in `src/widgets.ts`. It returns `{ el, entities, update(changedId), destroy? }`.
    `entityWidget(cfg, ctx, setup)` handles the header, icon, name and state for you. Then
    register the factory in `FACTORIES`.
-2. Add the type name to `WIDGET_TYPES` in `src/widget-types.js`.
-3. List its attributes in `ALLOWED_ATTRS` in `dashboard-html.js`, and validate them in
-   `src/config.js` if needed.
-4. Add any UI text to both languages in `src/i18n.js`.
+2. Add the type name to `WIDGET_TYPES` in `src/widget-types.ts`.
+3. List its attributes in `ALLOWED_ATTRS` in `dashboard-html.ts`, add them to `WidgetConfig` in
+   `src/types.ts`, and validate them in `src/config.ts` if needed.
+4. Add any UI text to both languages in `src/i18n.ts`.
 
 The tag name is the type name.
 
@@ -367,17 +369,18 @@ The tag name is the type name.
 
 The page has to run on iOS 9 Safari, so the runtime code (`src/`) follows some rules:
 
-- Use `var` and plain functions where it matters. Babel and core-js cover the rest of the syntax.
+- The code is TypeScript. Vite strips the types, and Babel and core-js cover the rest of the syntax.
+  The code style uses `var` and plain functions; lint allows both.
 - Don't use `fetch`, `URL`, `Element.append/remove/closest`, `NodeList.forEach`, `Intl` or
-  `CSS.escape`. `src/dom.js` has small helpers instead.
+  `CSS.escape`. `src/dom.ts` has small helpers instead.
 - CSS has no flex `gap`, and grid only inside `@supports` with a flexbox fallback. Colours are CSS
-  variables listed in `src/themes.js`.
+  variables listed in `src/themes.ts`.
 
 `just lint` checks most of these: `eslint-plugin-compat` and `stylelint-no-unsupported-browser-features` compare APIs and CSS with the `browserslist` in `package.json`, and `eslint.config.js` bans the DOM methods those tools can't see. CI runs it on every push.
 
 The build enforces the rest:
 - `@vitejs/plugin-legacy` builds a separate bundle for old browsers.
-- A Babel pass in `vite.config.js` turns it into ES5.
+- A Babel pass in `vite.config.ts` turns it into ES5.
 - Terser minifies it with `ecma: 5`.
 - PostCSS adds `-webkit-` prefixes and static colour fallbacks.
 

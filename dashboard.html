@@ -1,5 +1,5 @@
 <!--
-  Dashboard definition. Compiled into the page at build time (dashboard-html.js):
+  Dashboard definition. Compiled into the page at build time (dashboard-html.ts):
   mistakes fail `npm run build` with a line number, and `npm run dev` reloads on save.
 
   <dashboard>   title, language ("en" | "fi"), server (HA URL; HA_URL in .env.local overrides),
@@ -11,7 +11,7 @@
   <theme>       custom theme: <theme name="ocean" base="black" accent="#38bdf8" … />
                 Variables: bg, bg-glow, card, card-border, shadow, radius, text, muted, faint,
                 control, control-active, track, badge, accent(-soft), light(-soft), heat(-soft),
-                cover(-soft), media(-soft), alert(-soft), ok, err, warn (see src/themes.js).
+                cover(-soft), media(-soft), alert(-soft), ok, err, warn (see src/themes.ts).
   <view>        title, icon, path (#part of the URL), columns,
                 type="auto" (every entity + search; optional domains="light, switch")
                 The tab bar is hidden when there is only one view. Widgets may also sit

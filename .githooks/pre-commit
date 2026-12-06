@@ -1,0 +1,7 @@
+#!/bin/sh
+# Runs before every commit: lint, type check and unit tests (a few seconds). Enabled by
+# `npm install` (the "prepare" script sets core.hooksPath). Skip once with `git commit --no-verify`.
+set -e
+npm run --silent lint
+npm run --silent typecheck
+npm run --silent test -- --reporter=dot

@@ -1,0 +1,15 @@
+{
+  "plugins": ["stylelint-no-unsupported-browser-features"],
+  "rules": {
+    "plugin/no-unsupported-browser-features": [true, {
+      "severity": "error",
+      "ignore": [
+        "css-grid",
+        "css-variables",
+        "css-supports-api",
+        "mdn-text-decoration-shorthand"
+      ],
+      "ignorePartialSupport": true
+    }]
+  }
+}

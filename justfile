@@ -21,6 +21,10 @@ dev:
 build file=env("HA_DASHBOARD", "dashboard.html") out="dist":
     HA_DASHBOARD={{ quote(file) }} npx vite build --outDir {{ quote(out) }}
 
+# Lint: flags browser APIs and CSS that old browsers lack
+lint:
+    npm run lint
+
 # Build and check that the old-browser bundle is plain ES5 (what CI runs)
 check:
     npm run check

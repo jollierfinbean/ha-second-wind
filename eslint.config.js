@@ -1,0 +1,71 @@
+// Lint rules. The important part is the runtime code in src/, which has to run on iOS 9 Safari:
+// eslint-plugin-compat checks global and static browser APIs against the browserslist in
+// package.json, and the restricted-syntax rules catch DOM methods it cannot see (methods on
+// elements and NodeLists). Syntax is handled by Babel and scripts/check-es5.mjs.
+import js from "@eslint/js";
+import compat from "eslint-plugin-compat";
+import globals from "globals";
+
+const seeDom = " See src/dom.js.";
+
+export default [
+  { ignores: ["dist/", "dist-*/", "node_modules/"] },
+  js.configs.recommended,
+  {
+    // catch (e) {} is fine: ES5 needs the binding anyway.
+    rules: { "no-unused-vars": ["error", { caughtErrors: "none" }] },
+  },
+
+  // Build-time code runs in Node.
+  {
+    files: ["*.js", "scripts/**/*.mjs"],
+    languageOptions: { globals: globals.node },
+  },
+
+  // Runtime code runs in old browsers.
+  {
+    files: ["src/**/*.js"],
+    languageOptions: { globals: globals.browser },
+    plugins: { compat },
+    settings: {
+      // core-js polyfills from @vitejs/plugin-legacy cover these in the old-browser bundle.
+      polyfills: ["Promise", "Map", "Set", "Symbol", "Object.assign", "Array.from"],
+    },
+    rules: {
+      "compat/compat": "error",
+      "no-restricted-syntax": [
+        "error",
+        {
+          selector: "CallExpression[callee.property.name=/^(append|prepend|before|after|replaceWith)$/]",
+          message: "append/prepend/before/after/replaceWith need iOS 10. Use appendChild / insertBefore / replaceChild." + seeDom,
+        },
+        {
+          selector: "CallExpression[callee.property.name='remove'][arguments.length=0]",
+          message: "Element.remove() needs iOS 10. Use parentNode.removeChild(el)." + seeDom,
+        },
+        {
+          selector: "CallExpression[callee.property.name='closest']",
+          message: "Element.closest() is missing on Android 4.4. Walk up parentNode instead." + seeDom,
+        },
+        {
+          selector: "CallExpression[callee.property.name='forEach'][callee.object.type='CallExpression'][callee.object.callee.property.name=/^(querySelectorAll|getElementsBy)/]",
+          message: "NodeList.forEach needs iOS 10. Use a for loop or Array.prototype.forEach.call(list, fn).",
+        },
+        {
+          selector: "CallExpression[callee.property.name=/^(add|remove)EventListener$/] > ObjectExpression.arguments",
+          message: "iOS 9 reads an options object as useCapture=true. Pass a boolean instead.",
+        },
+      ],
+      "no-restricted-globals": [
+        "error",
+        { name: "fetch", message: "No fetch on iOS 9. Use XMLHttpRequest." },
+        { name: "URL", message: "No URL constructor on iOS 9." },
+        { name: "Intl", message: "Intl is missing or incomplete on old devices. Format by hand (src/format.js)." },
+      ],
+      "no-restricted-properties": [
+        "error",
+        { object: "CSS", property: "escape", message: "No CSS.escape on iOS 9." },
+      ],
+    },
+  },
+];

@@ -16,7 +16,7 @@ no longer loads.
 
 ## Quick start
 
-You need [Node.js](https://nodejs.org/) 20.19+ or 22.12+ and a Home Assistant instance.
+You need [Node.js](https://nodejs.org/) 22.22+ or 24.15+ and a Home Assistant instance.
 
 ```sh
 npm install
@@ -56,12 +56,13 @@ With [just](https://github.com/casey/just) installed, the common commands have s
 | `just dev` | Dev server with live reload (modern browsers only). |
 | `just build` | Production build into `dist/`, including the old-browser bundle. |
 | `just build hallway.html dist-hallway` | Builds another dashboard file into another folder. |
+| `just lint` | Flags browser APIs and CSS that old browsers don't support. |
 | `just check` | Builds and checks that the old-browser bundle is plain ES5. GitHub Actions runs the same check. |
 | `just preview` | Builds and serves `dist/`. Use this to test on old devices. |
 | `just deploy [target]` | Builds and copies to Home Assistant (see [Deployment](#deployment)). |
 | `just clean` | Removes the build output. |
 
-Without just, use `npm run dev`, `npm run build`, `npm run check` and `npm run preview`.
+Without just, use `npm run dev`, `npm run build`, `npm run lint`, `npm run check` and `npm run preview`.
 
 ## Writing a dashboard
 
@@ -371,6 +372,8 @@ The page has to run on iOS 9 Safari, so the runtime code (`src/`) follows some r
   `CSS.escape`. `src/dom.js` has small helpers instead.
 - CSS has no flex `gap`, and grid only inside `@supports` with a flexbox fallback. Colours are CSS
   variables listed in `src/themes.js`.
+
+`just lint` checks most of these: `eslint-plugin-compat` and `stylelint-no-unsupported-browser-features` compare APIs and CSS with the `browserslist` in `package.json`, and `eslint.config.js` bans the DOM methods those tools can't see. CI runs it on every push.
 
 The build enforces the rest:
 - `@vitejs/plugin-legacy` builds a separate bundle for old browsers.

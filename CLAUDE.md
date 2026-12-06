@@ -12,12 +12,13 @@ English is the primary language for UI, code, comments and docs; Finnish is an o
 just setup          # npm install + create .env.local from .env.example
 just dev            # vite dev server (--host, port 5173)
 just build          # dashboard.html → dist/   (just build tablet.html dist-tablet)
+just lint           # eslint (eslint-plugin-compat + banned DOM methods) + stylelint (unsupported CSS)
 just check          # build + scripts/check-es5.mjs (what GitHub Actions runs)
 just preview        # build, then serve dist/ on port 4173 (--host, for testing on real devices)
 just deploy [dest]  # build + rsync dist/ to HA_DEPLOY or a given path/user@host:path
 ```
 
-There are no tests and no linter. To check a change, run `just check`: errors in `dashboard.html` (unknown tags or attributes, bad entity IDs, missing link targets) fail the build with a line number. Then load the page.
+There are no tests. To check a change, run `just lint` and `just check` (CI runs both): errors in `dashboard.html` (unknown tags or attributes, bad entity IDs, missing link targets) fail the build with a line number. Then load the page.
 
 Settings come from `.env.local`, which git ignores:
 - `HA_TOKEN` is embedded in the bundle.
@@ -75,6 +76,7 @@ The target is iOS 9.3.5 Safari on an iPad 2. It has no CSS grid and does not tru
 **JavaScript:**
 - Use `var` and plain functions.
 - Don't use `fetch`, `URL`, `Element.append/remove/closest`, `NodeList.forEach`, `Intl` or `CSS.escape`. Use the helpers in `src/dom.js`.
+- `just lint` enforces most of this. Add newly found unsupported methods to `no-restricted-syntax` in `eslint.config.js`. Polyfilled globals go in `settings.polyfills`.
 - Parse dates by hand, as `parseIso` in `src/format.js` does.
 
 **CSS:**

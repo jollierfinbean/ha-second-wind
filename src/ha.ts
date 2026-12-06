@@ -120,6 +120,18 @@ export function wsUrlFrom(base: string): string {
   return url + "/api/websocket";
 }
 
+/** Why a URL cannot be connected to, as a message for the user; null if it can. */
+export function checkUrl(url: string): string | null {
+  // Browsers refuse ws:// from an https page (mixed content), with an unhelpful error.
+  if (location.protocol === "https:" && /^(http|ws):/i.test(url)) return t("err.mixedContent");
+  try {
+    wsUrlFrom(url);
+    return null;
+  } catch (e) {
+    return t("err.invalidUrl", (e as Error).message);
+  }
+}
+
 // Heartbeat: a connection can die without the browser noticing (Wi-Fi drops, a sleeping tablet),
 // so ping regularly and reconnect when the pong does not arrive in time.
 var PING_INTERVAL = 30000;

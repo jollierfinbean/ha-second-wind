@@ -2,6 +2,7 @@ import { el, clear } from "../dom.ts";
 import { domainOf, nameOf } from "../format.ts";
 import { createWidget, type Widget, type WidgetContext } from "../widgets.ts";
 import { t } from "../i18n.ts";
+import { widgetTypeFor } from "../widget-types.ts";
 import type { HassEntity, ViewConfig } from "../types.ts";
 
 var DOMAIN_ORDER = ["light", "switch", "fan", "cover", "climate", "lock", "media_player", "scene", "script",
@@ -91,7 +92,7 @@ export function createBrowserView(view: ViewConfig, ctx: WidgetContext): Widget 
       groups[d]
         .sort(function (a, b) { return nameOf(a).localeCompare(nameOf(b)); })
         .forEach(function (s) {
-          var w = createWidget({ entity: s.entity_id }, ctx);
+          var w = createWidget({ type: widgetTypeFor(s.entity_id), entity: s.entity_id }, ctx);
           widgets.set(s.entity_id, w);
           grid.appendChild(w.el);
         });

@@ -151,7 +151,7 @@ function resolveLinks(cfg: DashboardConfig): DashboardConfig {
 function walkWidgets(list: WidgetConfig[], fn: (w: WidgetConfig) => void) {
   list.forEach(function (w) {
     fn(w);
-    if (w.widgets) walkWidgets(w.widgets, fn);
+    if (w.type === "stack") walkWidgets(w.widgets, fn);
   });
 }
 
@@ -200,13 +200,18 @@ function normalizeWidget(w: unknown, where: string): WidgetConfig {
   if (typeof type !== "string" || !isWidgetType(type)) fail(where, "unknown widget type '" + String(type) + "'. Known types: " + WIDGET_TYPES.join(", "));
   if (isEntityType(type) && !entity) fail(where, "'" + type + "' needs an 'entity'");
 
-  // The attributes are allowlisted and typed (numbers, booleans) by dashboard-html.ts; copy them
-  // over and validate the values below.
-  var out = {} as WidgetConfig;
-  for (var k in w) if (k !== "__line") (out as unknown as RawNode)[k] = w[k];
+  // The attributes are allowlisted per tag and typed (numbers, booleans) by dashboard-html.ts,
+  // which checks at compile time that each allowed attribute is a field of that type's
+  // WidgetOptions. Copy them over, validate the values and add the derived fields below.
+  var out: RawNode = {};
+  for (var k in w) if (k !== "__line") out[k] = w[k];
   out.type = type;
   if (entity) out.entity = entity;
-  whereOf.set(out, where);
+  var done = function (): WidgetConfig {
+    var cfg = out as unknown as WidgetConfig;
+    whereOf.set(cfg, where);
+    return cfg;
+  };
 
   if (type === "stack") {
     if (w.direction !== "row" && w.direction !== "column") fail(where, "'stack' needs direction: row or column");
@@ -225,7 +230,7 @@ function normalizeWidget(w: unknown, where: string): WidgetConfig {
     var row = w.direction === "row";
     out.width = w.width != null ? span(w.width, where, "width") : Math.min(row ? sumW : maxW, MAX_SPAN);
     out.height = w.height != null ? span(w.height, where, "height") : Math.min(row ? maxH : sumH, MAX_SPAN);
-    return out;
+    return done();
   }
 
   out.width = span(w.width, where, "width");
@@ -279,7 +284,7 @@ function normalizeWidget(w: unknown, where: string): WidgetConfig {
     if (w.to != null) out.to = String(w.to);
   }
   if (w.service != null && !/^[a-z0-9_]+\.[a-z0-9_]+$/.test(String(w.service))) fail(where, "'service' must look like domain.service");
-  return out;
+  return done();
 }
 
 /**

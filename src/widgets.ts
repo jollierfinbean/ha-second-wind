@@ -4,12 +4,14 @@ import {
   domainOf, nameOf, isOn, formatState, formatNumber, translateState,
   weatherText, formatTime, formatDate, parseIso,
 } from "./format.ts";
-import { DOMAIN_WIDGET, isWidgetType, widgetTypeFor, type WidgetType } from "./widget-types.ts";
+import { DOMAIN_WIDGET, type WidgetType } from "./widget-types.ts";
 import { fitText, ROW_HEIGHT, GAP } from "./layout.ts";
 import { setIcon, entityIcon } from "./icons.ts";
 import { UI_ICONS, defaultIcon } from "./icon-defaults.ts";
 import type { EventOf, ForecastKind, SubscribeCommand } from "./ha.ts";
-import type { EntityItem, ForecastItem, HassAttributes, HassEntity, ServiceData, WidgetConfig } from "./types.ts";
+import type {
+  EntityOptions, ForecastItem, ForecastType, HassAttributes, HassEntity, ServiceData, WidgetConfig, WidgetConfigOf,
+} from "./types.ts";
 
 export interface Widget {
   el: HTMLElement;
@@ -31,24 +33,17 @@ export interface WidgetContext {
   callService(domain: string, service: string, entityId?: string | null, data?: ServiceData): void;
 }
 
-/** A widget to create: a validated config, or just an entity (the auto view). */
-export type WidgetInput = Omit<WidgetConfig, "type"> & { type?: WidgetType };
-
 export function watches(w: Widget, entityId: string): boolean {
   return w.entities === "*" || w.entities.indexOf(entityId) !== -1;
 }
 
 var PRESS_SERVICE: Record<string, string | undefined> = { script: "turn_on", scene: "turn_on", button: "press", input_button: "press" };
 
-// cfg is already validated at build time (src/config.ts); the checks here only guard
-// against widgets created at runtime (the auto view).
-export function createWidget(input: WidgetInput, ctx: WidgetContext): Widget {
-  var type = input.type || (input.entity ? widgetTypeFor(input.entity) : null);
-  if (!type || !isWidgetType(type)) return errorWidget(input, t("err.unknownWidget", String(type)));
-  var cfg: WidgetConfig = Object.assign({}, input, { type: type });
+/** Builds a widget from a config validated at build time (or made by the auto view). */
+export function createWidget(cfg: WidgetConfig, ctx: WidgetContext): Widget {
   var w: Widget | null = null;
   try {
-    w = FACTORIES[type](cfg, ctx);
+    w = build(cfg, ctx);
     w.update();
     return w;
   } catch (e) {
@@ -61,8 +56,17 @@ export function createWidget(input: WidgetInput, ctx: WidgetContext): Widget {
 
 // ---------- Shared card frame ----------
 
-// Size in grid cells, read by layout.js. Taller cards get an h-N class that scales big text.
-function sized(node: HTMLElement, cfg: WidgetInput): string {
+/** Size and card fields shared by every widget type. */
+interface CardOptions {
+  type?: string;
+  entity?: string;
+  name?: string;
+  width?: number;
+  height?: number;
+}
+
+// Size in grid cells, read by layout.ts. Taller cards get an h-N class that scales big text.
+function sized(node: HTMLElement, cfg: CardOptions): string {
   var h = cfg.height || 1;
   node.setAttribute("data-w", String(cfg.width || 1));
   node.setAttribute("data-h", String(h));
@@ -92,21 +96,11 @@ interface Frame {
 
 /** Fills an entity widget's own controls on every update. */
 type Fill = (s: HassEntity) => void;
-/** Config of a widget bound to one entity. */
-type EntityConfig = WidgetConfig & { entity: string };
-type Setup = (f: Frame, cfg: EntityConfig, ctx: WidgetContext) => Fill | null | void;
+/** Adds a widget's own controls to the frame; may return a Fill. */
+type Setup<C extends EntityOptions> = (f: Frame, cfg: C, ctx: WidgetContext) => Fill | null | void;
+type Cfg<K extends WidgetType> = WidgetConfigOf<K>;
 
-function hasEntity(cfg: WidgetConfig): cfg is EntityConfig {
-  return !!cfg.entity;
-}
-
-// The build guarantees an entity for these types; this guards widgets made at runtime.
-function entityConfig(cfg: WidgetConfig): EntityConfig {
-  if (!hasEntity(cfg)) throw new Error("'" + cfg.type + "' needs an entity");
-  return cfg;
-}
-
-function frame(cfg: WidgetInput, extraClass?: string): Frame {
+function frame(cfg: CardOptions, extraClass?: string): Frame {
   var card = el("div", "card" + (extraClass ? " " + extraClass : ""));
   card.className += sized(card, cfg);
   var head = el("div", "head");
@@ -157,7 +151,7 @@ function addButton(f: Frame, label: string, onClick?: () => void, title?: string
  * Widget bound to one entity. setup(f, cfg, ctx) adds its own controls and may
  * return fill(s), which is called on every update.
  */
-function entityWidget(cfg: EntityConfig, ctx: WidgetContext, setup?: Setup): Widget {
+function entityWidget<C extends EntityOptions>(cfg: C, ctx: WidgetContext, setup?: Setup<C>): Widget {
   var id = cfg.entity;
   var f = frame(cfg);
   // Domain class drives the "on" colour (lights amber, climate orange…), see style.css.
@@ -194,7 +188,7 @@ function entityWidget(cfg: EntityConfig, ctx: WidgetContext, setup?: Setup): Wid
 
 // ---------- Widget types ----------
 
-function toggleSetup(f: Frame, cfg: EntityConfig, ctx: WidgetContext): Fill {
+function toggleSetup(f: Frame, cfg: EntityOptions, ctx: WidgetContext): Fill {
   var id = cfg.entity;
   // The switch is only a visual: tapping anywhere on the card toggles.
   var sw = el("span", "switch");
@@ -206,7 +200,7 @@ function toggleSetup(f: Frame, cfg: EntityConfig, ctx: WidgetContext): Fill {
   };
 }
 
-function lightSetup(f: Frame, cfg: EntityConfig, ctx: WidgetContext): Fill {
+function lightSetup(f: Frame, cfg: Cfg<"light">, ctx: WidgetContext): Fill {
   var fillToggle = toggleSetup(f, cfg, ctx);
   var slider = el("input", "slider hidden");
   slider.type = "range";
@@ -231,7 +225,7 @@ function lightSetup(f: Frame, cfg: EntityConfig, ctx: WidgetContext): Fill {
   };
 }
 
-function buttonSetup(f: Frame, cfg: EntityConfig, ctx: WidgetContext) {
+function buttonSetup(f: Frame, cfg: Cfg<"button">, ctx: WidgetContext) {
   addButton(f, cfg.label || (domainOf(cfg.entity) === "scene" ? t("w.activate") : t("w.run")));
   clickable(f, function () { runAction(cfg, ctx); });
 }
@@ -247,18 +241,18 @@ function runAction(cfg: { entity?: string; service?: string; data?: ServiceData 
   }
 }
 
-function coverSetup(f: Frame, cfg: EntityConfig, ctx: WidgetContext) {
+function coverSetup(f: Frame, cfg: Cfg<"cover">, ctx: WidgetContext) {
   addButton(f, "mdi:" + UI_ICONS.up, function () { ctx.callService("cover", "open_cover", cfg.entity); });
   addButton(f, "mdi:" + UI_ICONS.stop, function () { ctx.callService("cover", "stop_cover", cfg.entity); });
   addButton(f, "mdi:" + UI_ICONS.down, function () { ctx.callService("cover", "close_cover", cfg.entity); });
 }
 
-function lockSetup(f: Frame, cfg: EntityConfig, ctx: WidgetContext) {
+function lockSetup(f: Frame, cfg: Cfg<"lock">, ctx: WidgetContext) {
   addButton(f, t("w.lock"), function () { ctx.callService("lock", "lock", cfg.entity); });
   addButton(f, t("w.unlock"), function () { ctx.callService("lock", "unlock", cfg.entity); });
 }
 
-function climateSetup(f: Frame, cfg: EntityConfig, ctx: WidgetContext) {
+function climateSetup(f: Frame, cfg: Cfg<"climate">, ctx: WidgetContext) {
   var step = cfg.step || 0.5;
   function adjust(delta: number) {
     var s = ctx.getState(cfg.entity);
@@ -272,13 +266,13 @@ function climateSetup(f: Frame, cfg: EntityConfig, ctx: WidgetContext) {
   addButton(f, "mdi:" + UI_ICONS.plus, function () { adjust(step); });
 }
 
-function mediaSetup(f: Frame, cfg: EntityConfig, ctx: WidgetContext) {
+function mediaSetup(f: Frame, cfg: Cfg<"media">, ctx: WidgetContext) {
   addButton(f, "mdi:" + UI_ICONS.previous, function () { ctx.callService("media_player", "media_previous_track", cfg.entity); });
   addButton(f, "mdi:" + UI_ICONS.playPause, function () { ctx.callService("media_player", "media_play_pause", cfg.entity); });
   addButton(f, "mdi:" + UI_ICONS.next, function () { ctx.callService("media_player", "media_next_track", cfg.entity); });
 }
 
-function sensorWidget(cfg: EntityConfig, ctx: WidgetContext): Widget {
+function sensorWidget(cfg: Cfg<"sensor">, ctx: WidgetContext): Widget {
   return entityWidget(cfg, ctx, function (f) {
     var big = el("div", "big");
     f.body.appendChild(big);
@@ -290,7 +284,7 @@ function sensorWidget(cfg: EntityConfig, ctx: WidgetContext): Widget {
   });
 }
 
-function weatherWidget(cfg: EntityConfig, ctx: WidgetContext): Widget {
+function weatherWidget(cfg: Cfg<"weather">, ctx: WidgetContext): Widget {
   return entityWidget(cfg, ctx, function (f) {
     var big = el("div", "big");
     var details = el("div", "details");
@@ -325,7 +319,7 @@ function weatherWidget(cfg: EntityConfig, ctx: WidgetContext): Widget {
 
 var FORECAST_FEATURES = { daily: 1, hourly: 2, twice_daily: 4 };
 
-function forecastType(cfg: WidgetConfig, s: HassEntity): ForecastKind {
+function forecastType(cfg: { forecast?: ForecastType }, s: HassEntity): ForecastKind {
   if (cfg.forecast && cfg.forecast !== "auto") return cfg.forecast;
   var sf = (s.attributes && s.attributes.supported_features) || 0;
   if (sf & FORECAST_FEATURES.daily) return "daily";
@@ -368,7 +362,7 @@ function forecastItem(item: ForecastItem, type: ForecastKind, a: HassAttributes)
 
 // A row of forecast items. Items that do not fit wrap onto a hidden second line (style.css),
 // so narrow cards simply show fewer of them.
-function forecastStrip(f: Frame, cfg: EntityConfig, ctx: WidgetContext): { el: HTMLElement; update: Fill } {
+function forecastStrip(f: Frame, cfg: Cfg<"weather" | "forecast">, ctx: WidgetContext): { el: HTMLElement; update: Fill } {
   var strip = el("div", "forecast");
   var type: ForecastKind | null = null;
   var unsubscribe: (() => void) | null = null;
@@ -420,7 +414,7 @@ function forecastStrip(f: Frame, cfg: EntityConfig, ctx: WidgetContext): { el: H
   };
 }
 
-function forecastWidget(cfg: EntityConfig, ctx: WidgetContext): Widget {
+function forecastWidget(cfg: Cfg<"forecast">, ctx: WidgetContext): Widget {
   return entityWidget(cfg, ctx, function (f) {
     var strip = forecastStrip(f, cfg, ctx);
     f.body.appendChild(strip.el);
@@ -431,7 +425,7 @@ function forecastWidget(cfg: EntityConfig, ctx: WidgetContext): Widget {
 
 // sun.sun: a large sun/moon icon, the state, and the next sunset or sunrise.
 // One row: icon beside the text. Taller cards (height 2+): bigger icon centred above it.
-function sunWidget(cfg: EntityConfig, ctx: WidgetContext): Widget {
+function sunWidget(cfg: Cfg<"sun">, ctx: WidgetContext): Widget {
   return entityWidget(cfg, ctx, function (f) {
     var hero = el("span", "icon hero");
     var text = el("div", "sun-text");
@@ -456,14 +450,14 @@ function sunWidget(cfg: EntityConfig, ctx: WidgetContext): Widget {
 }
 
 // Several entities listed in one card.
-function entitiesWidget(cfg: WidgetConfig, ctx: WidgetContext): Widget {
+function entitiesWidget(cfg: Cfg<"entities">, ctx: WidgetContext): Widget {
   var f = frame(cfg, "list");
   setIcon(f.icon, cfg.icon);
   f.name.textContent = cfg.title || cfg.name || "";
   if (!cfg.title && !cfg.name) f.card.removeChild(f.head);
   f.card.removeChild(f.actions); // no bottom row
 
-  var items: EntityItem[] = cfg.entities || [];
+  var items = cfg.entities;
   var rows = items.map(function (item) {
     var row = el("div", "list-row d-" + domainOf(item.entity));
     var icon = el("span", "icon badge small");
@@ -499,13 +493,13 @@ function entitiesWidget(cfg: WidgetConfig, ctx: WidgetContext): Widget {
   };
 }
 
-function headingWidget(cfg: WidgetConfig): Widget {
-  var h = el("div", "widget-heading", cfg.text || cfg.title || "");
+function headingWidget(cfg: Cfg<"heading">): Widget {
+  var h = el("div", "widget-heading", cfg.text || "");
   h.setAttribute("data-w", "full");
   return { el: h, entities: [], update() {} };
 }
 
-function clockWidget(cfg: WidgetConfig): Widget {
+function clockWidget(cfg: Cfg<"clock">): Widget {
   var f = frame(cfg, "clock");
   f.card.removeChild(f.head);
   f.card.removeChild(f.actions);
@@ -529,7 +523,7 @@ function clockWidget(cfg: WidgetConfig): Widget {
 }
 
 // A plain button without an entity (e.g. service: light.turn_off + data).
-function actionWidget(cfg: WidgetConfig, ctx: WidgetContext): Widget {
+function actionWidget(cfg: Cfg<"action">, ctx: WidgetContext): Widget {
   var f = frame(cfg);
   setIcon(f.icon, cfg.icon || "mdi:" + UI_ICONS.action);
   f.name.textContent = cfg.name || cfg.service || t("w.action");
@@ -540,7 +534,7 @@ function actionWidget(cfg: WidgetConfig, ctx: WidgetContext): Widget {
 
 // <link to="view path"> opens another view (usually a subview); <link href="…"> opens a URL.
 // With entity="…" the card also shows that entity's state, e.g. a room's temperature.
-function linkWidget(cfg: WidgetConfig, ctx: WidgetContext): Widget {
+function linkWidget(cfg: Cfg<"link">, ctx: WidgetContext): Widget {
   function go() {
     if (cfg.href) location.href = cfg.href;
     else location.hash = "#" + encodeURIComponent(cfg.to || "");
@@ -552,8 +546,12 @@ function linkWidget(cfg: WidgetConfig, ctx: WidgetContext): Widget {
     f.baseClass += " link-card";
     clickable(f, go);
   }
-  if (hasEntity(cfg)) {
-    return entityWidget(cfg, ctx, function (f) { chevron(f); return null; });
+  var entity = cfg.entity;
+  if (entity) {
+    return entityWidget({ entity: entity, name: cfg.name, icon: cfg.icon, width: cfg.width, height: cfg.height }, ctx, function (f) {
+      chevron(f);
+      return null;
+    });
   }
   var f = frame(cfg);
   setIcon(f.icon, cfg.icon || "mdi:" + UI_ICONS.link);
@@ -563,7 +561,7 @@ function linkWidget(cfg: WidgetConfig, ctx: WidgetContext): Widget {
   return { el: f.card, entities: [], update() {} };
 }
 
-function errorWidget(cfg: WidgetInput, message: string): Widget {
+function errorWidget(cfg: CardOptions, message: string): Widget {
   var f = frame(cfg, "error");
   setIcon(f.icon, "mdi:" + UI_ICONS.error);
   f.name.textContent = cfg.name || cfg.entity || cfg.type || t("w.error");
@@ -572,11 +570,11 @@ function errorWidget(cfg: WidgetInput, message: string): Widget {
 }
 
 // Row or column of child widgets sharing one grid area.
-function stackWidget(cfg: WidgetConfig, ctx: WidgetContext): Widget {
+function stackWidget(cfg: Cfg<"stack">, ctx: WidgetContext): Widget {
   var row = cfg.direction === "row";
   var box = el("div", "stack " + (row ? "row" : "column"));
   sized(box, cfg);
-  var children = (cfg.widgets || []).map(function (c) {
+  var children = cfg.widgets.map(function (c) {
     var w = createWidget(c, ctx);
     var h = c.height || 1;
     // Inside a stack the child's own size becomes its share: width in a row, height in a column.
@@ -615,7 +613,7 @@ function stackWidget(cfg: WidgetConfig, ctx: WidgetContext): Widget {
 
 // Free-form HTML from the dashboard author. {{ }} bindings were compiled to
 // <span data-bind="entity[.attribute]"> at build time and are filled via textContent.
-function cardWidget(cfg: WidgetConfig, ctx: WidgetContext): Widget {
+function cardWidget(cfg: Cfg<"card">, ctx: WidgetContext): Widget {
   var f = frame(cfg, "html-card");
   f.card.removeChild(f.actions); // no bottom row
   if (cfg.name || cfg.icon) {
@@ -624,7 +622,7 @@ function cardWidget(cfg: WidgetConfig, ctx: WidgetContext): Widget {
   } else {
     f.card.removeChild(f.head);
   }
-  f.body.innerHTML = cfg.html || "";
+  f.body.innerHTML = cfg.html;
 
   var spans = f.body.querySelectorAll("[data-bind]");
   var binds: { node: Element; entity: string; attr: string | null }[] = [];
@@ -635,7 +633,7 @@ function cardWidget(cfg: WidgetConfig, ctx: WidgetContext): Widget {
 
   return {
     el: f.card,
-    entities: cfg.bindings || [],
+    entities: cfg.bindings,
     update() {
       binds.forEach(function (b) {
         var s = ctx.getState(b.entity);
@@ -655,19 +653,21 @@ function cardWidget(cfg: WidgetConfig, ctx: WidgetContext): Widget {
   };
 }
 
-var FACTORIES: Record<WidgetType, (cfg: WidgetConfig, ctx: WidgetContext) => Widget> = {
-  entity: function (cfg, ctx) { return entityWidget(entityConfig(cfg), ctx); },
-  toggle: function (cfg, ctx) { return entityWidget(entityConfig(cfg), ctx, toggleSetup); },
-  light: function (cfg, ctx) { return entityWidget(entityConfig(cfg), ctx, lightSetup); },
-  button: function (cfg, ctx) { return entityWidget(entityConfig(cfg), ctx, buttonSetup); },
-  cover: function (cfg, ctx) { return entityWidget(entityConfig(cfg), ctx, coverSetup); },
-  lock: function (cfg, ctx) { return entityWidget(entityConfig(cfg), ctx, lockSetup); },
-  climate: function (cfg, ctx) { return entityWidget(entityConfig(cfg), ctx, climateSetup); },
-  media: function (cfg, ctx) { return entityWidget(entityConfig(cfg), ctx, mediaSetup); },
-  sensor: function (cfg, ctx) { return sensorWidget(entityConfig(cfg), ctx); },
-  weather: function (cfg, ctx) { return weatherWidget(entityConfig(cfg), ctx); },
-  sun: function (cfg, ctx) { return sunWidget(entityConfig(cfg), ctx); },
-  forecast: function (cfg, ctx) { return forecastWidget(entityConfig(cfg), ctx); },
+type Factory<K extends WidgetType> = (cfg: Cfg<K>, ctx: WidgetContext) => Widget;
+
+var FACTORIES: { [K in WidgetType]: Factory<K> } = {
+  entity: function (cfg, ctx) { return entityWidget(cfg, ctx); },
+  toggle: function (cfg, ctx) { return entityWidget(cfg, ctx, toggleSetup); },
+  light: function (cfg, ctx) { return entityWidget(cfg, ctx, lightSetup); },
+  button: function (cfg, ctx) { return entityWidget(cfg, ctx, buttonSetup); },
+  cover: function (cfg, ctx) { return entityWidget(cfg, ctx, coverSetup); },
+  lock: function (cfg, ctx) { return entityWidget(cfg, ctx, lockSetup); },
+  climate: function (cfg, ctx) { return entityWidget(cfg, ctx, climateSetup); },
+  media: function (cfg, ctx) { return entityWidget(cfg, ctx, mediaSetup); },
+  sensor: sensorWidget,
+  weather: weatherWidget,
+  sun: sunWidget,
+  forecast: forecastWidget,
   link: linkWidget,
   entities: entitiesWidget,
   heading: headingWidget,
@@ -676,3 +676,9 @@ var FACTORIES: Record<WidgetType, (cfg: WidgetConfig, ctx: WidgetContext) => Wid
   stack: stackWidget,
   card: cardWidget,
 };
+
+// K ties the config to its factory, so each factory gets exactly its own config type.
+function build<K extends WidgetType>(cfg: Cfg<K>, ctx: WidgetContext): Widget {
+  var factory: Factory<K> = FACTORIES[cfg.type];
+  return factory(cfg, ctx);
+}

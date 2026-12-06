@@ -46,7 +46,6 @@ var EN = {
     "err.unknown": "unknown error",
     "err.invalidToken": "invalid token",
     "err.network": "Network error",
-    "err.unknownWidget": "Unknown widget type: {0}",
 
     // Views
     "view.empty": "This view has no widgets.",
@@ -194,7 +193,6 @@ var FI: Partial<Record<MessageKey, string>> = {
     "err.unknown": "tuntematon virhe",
     "err.invalidToken": "virheellinen token",
     "err.network": "Verkkovirhe",
-    "err.unknownWidget": "Tuntematon widget-tyyppi: {0}",
 
     "view.empty": "Näkymässä ei ole widgettejä.",
     "browser.search": "Hae nimellä tai entity_id:llä…",

@@ -21,7 +21,7 @@ export function isEntityType(type: string): type is EntityWidgetType {
 }
 
 // Widget type picked for an entity when no specific one is given (e.g. in the auto view).
-export var DOMAIN_WIDGET: Record<string, WidgetType | undefined> = {
+export var DOMAIN_WIDGET: Record<string, EntityWidgetType | undefined> = {
   light: "light",
   switch: "toggle", fan: "toggle", input_boolean: "toggle", automation: "toggle", siren: "toggle", humidifier: "toggle",
   script: "button", scene: "button", button: "button", input_button: "button",
@@ -30,6 +30,6 @@ export var DOMAIN_WIDGET: Record<string, WidgetType | undefined> = {
   sun: "sun",
 };
 
-export function widgetTypeFor(entityId: string): WidgetType {
+export function widgetTypeFor(entityId: string): EntityWidgetType {
   return DOMAIN_WIDGET[entityId.split(".")[0]] || "entity";
 }

@@ -1,6 +1,6 @@
 // Shapes shared by the build (dashboard compiler, config normalization) and the browser code.
 // No DOM types here: the build-time code imports this file too.
-import type { WidgetType } from "./widget-types.ts";
+import type { EntityWidgetType, WidgetType } from "./widget-types.ts";
 import type { BuiltinThemeName, ThemeVars } from "./themes.ts";
 
 // ---------- Home Assistant ----------
@@ -72,52 +72,73 @@ export interface EntityItem {
   entity: string;
   name?: string;
   icon?: string;
-  service?: string;
-  data?: ServiceData;
 }
 
-/**
- * A validated widget (src/config.ts). One shape for every type: which fields a tag may have
- * is enforced by ALLOWED_ATTRS in dashboard-html.ts.
- */
-export interface WidgetConfig {
-  type: WidgetType;
-  entity?: string;
+/** Fields every card has. */
+export interface CommonOptions {
   name?: string;
   icon?: string;
   /** Grid columns and rows. Always set by normalize(); widgets made at runtime leave them out. */
   width?: number;
   height?: number;
-  // <light>
-  slider?: boolean;
-  // <sensor>, <card>
-  digits?: number;
-  // <climate>
-  step?: number;
-  // <button>, <action>
+}
+
+/** A card bound to one entity. */
+export interface EntityOptions extends CommonOptions {
+  entity: string;
+}
+
+interface ServiceOptions {
+  /** "domain.service"; without it, a button presses or toggles its entity. */
   service?: string;
   label?: string;
   data?: ServiceData;
-  // <weather>, <forecast>
+}
+
+interface ForecastOptions {
   forecast?: ForecastType;
   count?: number;
-  // <link>
-  to?: string;
-  href?: string;
-  // <entities>, <heading>
-  title?: string;
-  text?: string;
-  entities?: EntityItem[];
-  // <clock>
-  seconds?: boolean;
-  date?: boolean;
-  // <row>, <column>
-  direction?: "row" | "column";
-  widgets?: WidgetConfig[];
-  // <card>
-  html?: string;
-  bindings?: string[];
 }
+
+/**
+ * The options of each widget type (the tag name). dashboard-html.ts only allows attributes that
+ * exist here (checked at compile time), and src/config.ts validates their values.
+ */
+export interface WidgetOptions {
+  entity: EntityOptions;
+  toggle: EntityOptions;
+  light: EntityOptions & { slider?: boolean };
+  button: EntityOptions & ServiceOptions;
+  cover: EntityOptions;
+  lock: EntityOptions;
+  climate: EntityOptions & { step?: number };
+  media: EntityOptions;
+  sensor: EntityOptions & { digits?: number };
+  weather: EntityOptions & ForecastOptions;
+  forecast: EntityOptions & ForecastOptions;
+  sun: EntityOptions;
+  entities: CommonOptions & { title?: string; entities: EntityItem[] };
+  heading: { text?: string; width?: number; height?: number };
+  clock: CommonOptions & { seconds?: boolean; date?: boolean };
+  action: CommonOptions & ServiceOptions & { service: string; entity?: string };
+  /** <row> and <column>. */
+  stack: { direction: "row" | "column"; widgets: WidgetConfig[]; width: number; height: number };
+  /** html has {{ }} bindings compiled to <span data-bind>; bindings lists their entities. */
+  card: CommonOptions & { html: string; bindings: string[]; digits?: number };
+  /** Exactly one of to (a view path) and href. */
+  link: CommonOptions & { to?: string; href?: string; entity?: string };
+}
+
+/** A validated widget of one of the types K (src/config.ts). */
+export type WidgetConfigOf<K extends WidgetType> = { [T in K]: WidgetOptions[T] & { type: T } }[K];
+export type WidgetConfig = WidgetConfigOf<WidgetType>;
+
+// Compile-time checks: every widget type has options, and the types widget-types.ts says need
+// an entity are exactly the ones whose options require one.
+type TypesWithEntity = { [T in WidgetType]: WidgetOptions[T] extends { entity: string } ? T : never }[WidgetType];
+type Assert<T extends true> = T;
+export type CheckEntityTypes = Assert<[EntityWidgetType] extends [TypesWithEntity] ? ([TypesWithEntity] extends [EntityWidgetType] ? true : false) : false>;
+export type CheckWidgetOptions = Assert<[Exclude<keyof WidgetOptions, WidgetType>] extends [never] ? true : false>;
 
 export interface ViewConfig {
   title: string;

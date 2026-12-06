@@ -18,42 +18,54 @@
 // (<light … />); a browser-style parser would silently nest every following widget inside them.
 import { parseDocument } from "htmlparser2";
 import { isTag, isText, type ChildNode, type Element, type ParentNode } from "domhandler";
-import { WIDGET_TYPES, isWidgetType } from "./src/widget-types.ts";
+import { WIDGET_TYPES, isWidgetType, type WidgetType } from "./src/widget-types.ts";
 import { THEME_VARS } from "./src/themes.ts";
-import type { RawNode } from "./src/types.ts";
+import type { RawNode, WidgetOptions } from "./src/types.ts";
 
 // Tag → widget type. Everything in WIDGET_TYPES is a tag of the same name, plus layout tags.
 const LAYOUT_TAGS: Record<string, "row" | "column" | undefined> = { row: "row", column: "column" };
-// Leaf widgets whose text content means something.
-const TEXT_FIELD: Record<string, string | undefined> = { heading: "text", button: "label", action: "label" };
+
+/** For each widget tag, the WidgetOptions fields an attribute may set (checked at compile time). */
+type WidgetFields = { [T in WidgetType]: readonly (keyof WidgetOptions[T] & string)[] };
+
+// Leaf widgets whose text content means something, and the field it goes to.
+const TEXT_FIELD: Record<string, string | undefined> = {
+  heading: "text", button: "label", action: "label",
+} satisfies { [T in WidgetType]?: keyof WidgetOptions[T] };
 
 const NUMBER_ATTRS = ["width", "height", "columns", "digits", "step", "count"];
 
 // Allowed attributes per tag, so typos (widht="2") fail the build instead of being ignored.
 // "data" also allows data-* attributes.
-const COMMON = ["name", "icon", "width", "height"];
-const ENTITY = COMMON.concat(["entity"]);
-const ALLOWED_ATTRS: Record<string, readonly string[] | undefined> = {
-  dashboard: ["title", "language", "server", "columns", "theme", "light-theme", "dark-theme"],
-  theme: ["name", "base"].concat(THEME_VARS),
-  view: ["title", "icon", "path", "columns", "type", "domains", "subview", "back"],
-  link: COMMON.concat(["to", "href", "entity"]),
-  item: ["entity", "name", "icon"],
-  entity: ENTITY, toggle: ENTITY, cover: ENTITY, lock: ENTITY, media: ENTITY,
-  weather: ENTITY.concat(["forecast", "count"]),
-  forecast: ENTITY.concat(["forecast", "count"]),
-  light: ENTITY.concat(["slider"]),
-  sensor: ENTITY.concat(["digits"]),
-  climate: ENTITY.concat(["step"]),
-  button: ENTITY.concat(["service", "label", "data"]),
-  action: COMMON.concat(["entity", "service", "label", "data"]),
-  entities: COMMON.concat(["title"]),
+const COMMON = ["name", "icon", "width", "height"] as const;
+const ENTITY = [...COMMON, "entity"] as const;
+const WIDGET_ATTRS = {
+  entity: ENTITY, toggle: ENTITY, cover: ENTITY, lock: ENTITY, media: ENTITY, sun: ENTITY,
+  weather: [...ENTITY, "forecast", "count"],
+  forecast: [...ENTITY, "forecast", "count"],
+  light: [...ENTITY, "slider"],
+  sensor: [...ENTITY, "digits"],
+  climate: [...ENTITY, "step"],
+  button: [...ENTITY, "service", "label", "data"],
+  action: [...COMMON, "entity", "service", "label", "data"],
+  link: [...COMMON, "to", "href", "entity"],
+  entities: [...COMMON, "title"],
   heading: ["text"],
-  clock: COMMON.concat(["seconds", "date"]),
-  sun: ENTITY,
-  card: COMMON.concat(["digits"]),
-  row: ["width", "height"],
-  column: ["width", "height"],
+  clock: [...COMMON, "seconds", "date"],
+  card: [...COMMON, "digits"],
+  // <row> and <column>
+  stack: ["width", "height"],
+} as const satisfies WidgetFields;
+
+const ALLOWED_ATTRS: Record<string, readonly string[] | undefined> = {
+  ...WIDGET_ATTRS,
+  stack: undefined, // not a tag: <row> and <column> are
+  row: WIDGET_ATTRS.stack,
+  column: WIDGET_ATTRS.stack,
+  dashboard: ["title", "language", "server", "columns", "theme", "light-theme", "dark-theme"],
+  theme: ["name", "base", ...THEME_VARS],
+  view: ["title", "icon", "path", "columns", "type", "domains", "subview", "back"],
+  item: ["entity", "name", "icon"],
 };
 const BOOLEAN_ATTRS = ["seconds", "date", "slider", "subview"];
 

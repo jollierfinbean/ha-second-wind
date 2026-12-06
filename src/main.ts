@@ -39,8 +39,8 @@ var subscriptions: Subscription[] = [];
 // API handed to widgets.
 var ctx: WidgetContext = {
   // Returns unsubscribe(). Widgets are only created after the first connection.
-  subscribe(msg, onEvent, onError) {
-    return conn ? conn.subscribe(msg, onEvent, onError) : function () {};
+  subscribe(cmd, onEvent, onError) {
+    return conn ? conn.subscribe(cmd, onEvent, onError) : function () {};
   },
   getState(id) { return states.get(id); },
   allStates() { return states; },
@@ -51,7 +51,7 @@ var ctx: WidgetContext = {
       console.error(e);
       setStatus("err", t("status.serviceFailed", e.message));
       setTimeout(function () {
-        if (conn && conn.ws && conn.ws.readyState === 1) setStatus("ok", t("status.connected"));
+        if (conn && conn.isReady()) setStatus("ok", t("status.connected"));
       }, 4000);
     });
   },

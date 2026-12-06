@@ -8,7 +8,7 @@ import { DOMAIN_WIDGET, isWidgetType, widgetTypeFor, type WidgetType } from "./w
 import { fitText, ROW_HEIGHT, GAP } from "./layout.ts";
 import { setIcon, entityIcon } from "./icons.ts";
 import { UI_ICONS, defaultIcon } from "./icon-defaults.ts";
-import type { HassMessage } from "./ha.ts";
+import type { EventOf, ForecastKind, SubscribeCommand } from "./ha.ts";
 import type { EntityItem, ForecastItem, HassAttributes, HassEntity, ServiceData, WidgetConfig } from "./types.ts";
 
 export interface Widget {
@@ -24,7 +24,7 @@ export interface Widget {
 /** What widgets may do; main.ts provides it. */
 export interface WidgetContext {
   /** A subscription that survives reconnects. Returns unsubscribe(). */
-  subscribe(msg: HassMessage, onEvent: (event: unknown) => void, onError?: (error: Error) => void): () => void;
+  subscribe<C extends SubscribeCommand>(cmd: C, onEvent: (event: EventOf<C>) => void, onError?: (error: Error) => void): () => void;
   getState(id: string): HassEntity | undefined;
   allStates(): Map<string, HassEntity>;
   layout(container: HTMLElement): void;
@@ -325,9 +325,7 @@ function weatherWidget(cfg: EntityConfig, ctx: WidgetContext): Widget {
 
 var FORECAST_FEATURES = { daily: 1, hourly: 2, twice_daily: 4 };
 
-type ResolvedForecastType = "daily" | "hourly" | "twice_daily";
-
-function forecastType(cfg: WidgetConfig, s: HassEntity): ResolvedForecastType {
+function forecastType(cfg: WidgetConfig, s: HassEntity): ForecastKind {
   if (cfg.forecast && cfg.forecast !== "auto") return cfg.forecast;
   var sf = (s.attributes && s.attributes.supported_features) || 0;
   if (sf & FORECAST_FEATURES.daily) return "daily";
@@ -341,7 +339,7 @@ function isToday(d: Date): boolean {
   return d.getFullYear() === n.getFullYear() && d.getMonth() === n.getMonth() && d.getDate() === n.getDate();
 }
 
-function forecastLabel(item: ForecastItem, type: ResolvedForecastType): string {
+function forecastLabel(item: ForecastItem, type: ForecastKind): string {
   var d = parseIso(item.datetime);
   if (!d) return "";
   if (type === "hourly") return formatTime(d, false);
@@ -353,7 +351,7 @@ function degrees(v: number): string {
   return formatNumber(Math.round(v)) + "°";
 }
 
-function forecastItem(item: ForecastItem, type: ResolvedForecastType, a: HassAttributes): HTMLElement {
+function forecastItem(item: ForecastItem, type: ForecastKind, a: HassAttributes): HTMLElement {
   var node = el("div", "fc c-" + item.condition + (item.is_daytime === false ? " night" : ""));
   node.appendChild(el("div", "fc-label", forecastLabel(item, type)));
   var icon = el("span", "icon fc-icon");
@@ -372,7 +370,7 @@ function forecastItem(item: ForecastItem, type: ResolvedForecastType, a: HassAtt
 // so narrow cards simply show fewer of them.
 function forecastStrip(f: Frame, cfg: EntityConfig, ctx: WidgetContext): { el: HTMLElement; update: Fill } {
   var strip = el("div", "forecast");
-  var type: ResolvedForecastType | null = null;
+  var type: ForecastKind | null = null;
   var unsubscribe: (() => void) | null = null;
   var items: ForecastItem[] | null = null;
   var failed = false;
@@ -408,7 +406,7 @@ function forecastStrip(f: Frame, cfg: EntityConfig, ctx: WidgetContext): { el: H
         failed = false;
         unsubscribe = ctx.subscribe(
           { type: "weather/subscribe_forecast", entity_id: cfg.entity, forecast_type: type },
-          function (ev) { items = (ev as { forecast?: ForecastItem[] }).forecast || []; render(); },
+          function (ev) { items = ev.forecast || []; render(); },
           function (e) {
             // HA < 2023.9 does not know the command; the forecast attribute may still be there.
             console.error("forecast " + cfg.entity + ": " + e.message);

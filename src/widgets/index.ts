@@ -1,5 +1,5 @@
 // Widget types: FACTORIES maps each type (the dashboard.html tag) to the function that builds it.
-// To add a type, see "Adding a widget type" in README.md.
+// To add a type, see "Adding a widget type" in docs/development.md.
 import { each, el } from "../dom.ts";
 import type { WidgetType } from "../widget-types.ts";
 import { ROW_HEIGHT, GAP, fitText } from "../layout.ts";

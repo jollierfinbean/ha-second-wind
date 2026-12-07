@@ -371,6 +371,15 @@ h3 {
 .c-lightning .fc-icon, .c-lightning-rainy .fc-icon, .c-exceptional .fc-icon { color: var(--heat); }
 .fc-none { color: var(--muted); font-size: 14px; }
 .card.forecast-card .state { color: var(--muted); }
+/* A standalone forecast card 2+ rows tall: bigger items, centred in the card. */
+.card.forecast-card.h-2 .forecast, .card.forecast-card.h-2 .fc { height: 140px; }
+.card.forecast-card.h-2 .fc { font-size: 17px; }
+.card.forecast-card.h-2 .fc-label { font-size: 14px; }
+.card.forecast-card.h-2 .fc-icon { margin: 8px 0 7px; }
+.card.forecast-card.h-2 .fc-icon svg.mdi { width: 40px; height: 40px; }
+.card.forecast-card.h-2 .fc-low { font-size: 15px; }
+.card.forecast-card.h-2 .fc-precip { font-size: 13px; }
+.card.forecast-card.no-head .body { flex: 1; display: flex; flex-direction: column; justify-content: center; }
 
 /* ---------- Sun ---------- */
 /* The hero icon replaces the badge and header state (kept for "entity not found"). */

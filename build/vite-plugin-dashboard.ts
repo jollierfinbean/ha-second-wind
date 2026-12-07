@@ -19,12 +19,14 @@
 // simulated in the page, and the page connects to it without a URL or token. HA_URL and HA_TOKEN
 // are ignored. scripts/build-site.ts builds the example dashboards this way for GitHub Pages.
 //
-// Errors fail the build (and show the error overlay in dev).
+// Errors fail the build (and show the error overlay in dev). That includes a dashboard file that
+// does not exist when HA_DASHBOARD names it or when building (build/dashboard-file.ts).
 import fs from "node:fs";
 import path from "node:path";
 import { loadEnv, type Logger, type Plugin } from "vite";
 import { defaultConfig } from "./normalize.ts";
 import { compileDashboard, type CompiledDashboard } from "./compile.ts";
+import { missingDashboardError } from "./dashboard-file.ts";
 import * as mdiExports from "@mdi/js";
 import { ALL_DEFAULT_ICONS } from "../src/icon-defaults.ts";
 import { SHARD_COUNT, iconKey, shardOf } from "../src/icon-shards.ts";
@@ -105,6 +107,8 @@ export default function dashboardPlugin(): Plugin {
         this.addWatchFile(file);
         ({ config, icons: used } = compile(file));
       } else {
+        const problem = missingDashboardError(path.basename(file), !!env.HA_DASHBOARD, isBuild);
+        if (problem) this.error("[ha-dashboard] " + problem);
         logger.warn("[ha-dashboard] " + path.basename(file) + " not found, using the default 'All' view");
         config = defaultConfig();
       }

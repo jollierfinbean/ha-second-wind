@@ -1,5 +1,5 @@
 # Shortcuts for Second Wind. Run `just` to list them.
-# Settings (HA_TOKEN, HA_URL, HA_DASHBOARD) come from .env.local.
+# Settings (HA_TOKEN, HA_URL, HA_DASHBOARD) come from .env.local, and per tablet from .env.<name>.local.
 
 set dotenv-load
 set dotenv-filename := ".env.local"
@@ -13,9 +13,10 @@ setup:
     npm install
     @test -f .env.local || (cp .env.example .env.local && echo "Created .env.local: put your HA_TOKEN in it")
 
-# Dev server with live reload, also reachable from other devices on the network
-dev:
-    npm run dev
+# (just exports .env.local into the environment, which would beat the mode files, so it is unset below)
+# Dev server with live reload, also reachable from the network; `just dev sylvi` reads .env.sylvi.local too
+dev mode="":
+    env -u HA_URL -u HA_TOKEN -u HA_DASHBOARD npm run dev -- {{ if mode == "" { "" } else { "--mode " + quote(mode) } }}
 
 # Dev server against a simulated Home Assistant: no server or token needed
 demo file=env("HA_DASHBOARD", "dashboard.html"):
@@ -24,6 +25,10 @@ demo file=env("HA_DASHBOARD", "dashboard.html"):
 # Production build (default: dashboard.html → dist/)
 build file=env("HA_DASHBOARD", "dashboard.html") out="dist":
     HA_DASHBOARD={{ quote(file) }} npx vite build --outDir {{ quote(out) }}
+
+# Build one tablet's dashboard from .env.<name>.local into dist-<name>/
+build-for name:
+    env -u HA_URL -u HA_TOKEN -u HA_DASHBOARD npm run build -- --mode {{ quote(name) }} --outDir {{ quote("dist-" + name) }}
 
 # Lint: flags browser APIs and CSS that old browsers lack
 lint:

@@ -312,6 +312,24 @@ Build a different file for each device:
 HA_DASHBOARD=hallway.html npm run build -- --outDir dist-hallway
 ```
 
+With several tablets, give each its own settings (dashboard file, token, server) in
+`.env.<name>.local`, which git ignores. Vite reads it when you pass `--mode <name>`:
+
+```sh
+# .env.hallway.local
+HA_DASHBOARD=hallway.html
+HA_TOKEN=...
+HA_URL=http://homeassistant.local:8123
+```
+
+```sh
+just dev hallway          # dev server for that tablet
+just build-for hallway    # builds into dist-hallway/
+```
+
+Keep the token out of the shared `.env.local`, or every dashboard will embed it. Each tablet can
+then have its own, restricted token.
+
 ## Deployment
 
 `npm run build` produces `dist/`, a folder of static files with relative paths. Serve it from any

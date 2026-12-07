@@ -38,6 +38,7 @@ To check a change, run `just lint`, `just check` and `just e2e` (CI runs all thr
 Settings come from `.env.local`, which git ignores:
 - `HA_TOKEN` is embedded in the bundle.
 - `HA_URL` overrides `server=` from the dashboard file.
+- Per tablet: `.env.<name>.local` (git-ignored) holds that tablet's `HA_DASHBOARD`, `HA_TOKEN` and `HA_URL`; `just dev <name>` and `just build-for <name>` pass `--mode <name>` so Vite reads it. Keep tokens out of the shared `.env.local`.
 - `HA_DASHBOARD` picks the source file. The committed `dashboard.html` is a generic example; the owner's real dashboard is `home.html`, which git ignores and which may contain private names, so keep it out of commits.
 
 **Pitfall:** `HA_URL` in `.env.local` points at the real Home Assistant. When you build against a test or mock server, set `HA_URL=...` explicitly on the command line, or the build will talk to the real server.

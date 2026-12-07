@@ -14,6 +14,8 @@
   --card-border: rgba(255, 255, 255, .05);
   --shadow: 0 1px 2px rgba(0, 0, 0, .35), 0 6px 18px rgba(0, 0, 0, .18);
   --radius: 16px;
+  --icon-size: 22px;
+  --badge-size: 40px;
   --text: #e9ecf1;
   --muted: #8b94a3;
   --faint: #5b6472;
@@ -265,11 +267,11 @@ h3 {
 
 /* ---------- Icons and badges ---------- */
 .icon { display: inline-block; line-height: 1; }
-.icon svg.mdi { display: block; width: 22px; height: 22px; fill: currentColor; }
+.icon svg.mdi { display: block; width: var(--icon-size); height: var(--icon-size); fill: currentColor; }
 .badge {
   flex: 0 0 auto;
-  width: 40px;
-  height: 40px;
+  width: var(--badge-size);
+  height: var(--badge-size);
   margin-right: 12px;
   border-radius: 50%;
   background: var(--badge);

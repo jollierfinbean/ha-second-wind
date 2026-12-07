@@ -78,9 +78,9 @@ describe("valid dashboards", () => {
   });
 
   it("accepts custom themes", () => {
-    const config = compile(dash('<theme name="mine" base="light" accent="#ff8800" /><view />', 'theme="mine"'));
+    const config = compile(dash('<theme name="mine" base="light" accent="#ff8800" icon-size="32px" /><view />', 'theme="mine"'));
     expect(config.theme).toBe("mine");
-    expect(config.themes.mine).toEqual({ base: "light", vars: { accent: "#ff8800" } });
+    expect(config.themes.mine).toEqual({ base: "light", vars: { accent: "#ff8800", "icon-size": "32px" } });
   });
 });
 

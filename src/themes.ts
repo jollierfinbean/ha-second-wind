@@ -7,7 +7,7 @@
 
 // Every variable a theme may set (without the leading "--"). Keep in sync with :root in style.css.
 export const THEME_VARS = [
-  "bg", "bg-glow", "card", "card-border", "shadow", "radius",
+  "bg", "bg-glow", "card", "card-border", "shadow", "radius", "icon-size", "badge-size",
   "text", "muted", "faint",
   "control", "control-active", "track", "badge",
   "accent", "accent-soft",

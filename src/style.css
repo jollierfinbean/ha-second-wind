@@ -238,6 +238,8 @@ h3 {
 .card.error .state { color: var(--err); white-space: normal; }
 
 .card .head { display: flex; align-items: center; min-width: 0; }
+.card.no-head .head { display: none; }
+.card.no-head .body { margin-top: 0; }
 .card .titles { flex: 1 1 auto; min-width: 0; }
 .card .name { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .card .state {

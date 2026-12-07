@@ -20,7 +20,7 @@
                 subview: no tab; opened from a <link>, shows a back button instead. The back
                 button returns to the view you came from (back="path" fixes it).
 
-  Every widget accepts: name, icon, width (columns, 1–12), height (rows of ~96 px, 1–12),
+  Every widget accepts: name, icon, header="false" (hides the title row), width (columns, 1–12), height (rows of ~96 px, 1–12),
   except <heading> (text only) and <row>/<column> (width and height only).
   Every widget, <heading>, <row> and <column> also accept if="…": shown only while it holds.
     if="binary_sensor.washer"  (is on)      if="lock.front_door == unlocked"   (also !=)

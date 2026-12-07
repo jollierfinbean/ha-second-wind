@@ -98,6 +98,8 @@ export interface VisibilityOptions {
 export interface CommonOptions extends VisibilityOptions {
   name?: string;
   icon?: string;
+  /** false hides the header row (icon, name, state); the content gets the whole card. */
+  header?: boolean;
   /** Grid columns and rows. Always set by normalize(); widgets made at runtime leave them out. */
   width?: number;
   height?: number;

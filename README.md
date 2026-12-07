@@ -93,7 +93,8 @@ Some rules:
 - Each widget is one tag. Its `entity="…"` attribute is the Home Assistant entity ID.
 - Tags may be self-closing (`<light … />`). Tags that need text have content:
   `<button …>Start</button>`, `<heading>…</heading>`.
-- `name="…"` overrides the entity's name and `icon="…"` its icon.
+- `name="…"` overrides the entity's name and `icon="…"` its icon. `header="false"` hides the card's
+  title row (icon, name and state), leaving only its content.
 - HTML comments work, so you can comment widgets out.
 - The doc comment at the top of `dashboard.html` is a compact reference of every tag.
 

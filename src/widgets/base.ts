@@ -42,6 +42,7 @@ export interface CardOptions {
   type?: string;
   entity?: string;
   name?: string;
+  header?: boolean;
   width?: number;
   height?: number;
 }
@@ -83,7 +84,7 @@ export type Cfg<K extends WidgetType> = WidgetConfigOf<K>;
 
 export function frame(cfg: CardOptions, extraClass?: string): Frame {
   var card = el("div", "card" + (extraClass ? " " + extraClass : ""));
-  card.className += sized(card, cfg);
+  card.className += sized(card, cfg) + (cfg.header === false ? " no-head" : "");
   var head = el("div", "head");
   var icon = el("span", "icon badge");
   var titles = el("div", "titles");

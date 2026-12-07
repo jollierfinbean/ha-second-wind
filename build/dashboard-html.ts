@@ -37,7 +37,7 @@ const NUMBER_ATTRS = ["width", "height", "columns", "digits", "step", "count"];
 
 // Allowed attributes per tag, so typos (widht="2") fail the build instead of being ignored.
 // "data" also allows data-* attributes.
-const COMMON = ["name", "icon", "width", "height", "if"] as const;
+const COMMON = ["name", "icon", "header", "width", "height", "if"] as const;
 const ENTITY = [...COMMON, "entity"] as const;
 const WIDGET_ATTRS = {
   entity: ENTITY, toggle: ENTITY, cover: ENTITY, lock: ENTITY, media: ENTITY, sun: ENTITY,
@@ -67,7 +67,7 @@ const ALLOWED_ATTRS: Record<string, readonly string[] | undefined> = {
   view: ["title", "icon", "path", "columns", "type", "domains", "subview", "back"],
   item: ["entity", "name", "icon"],
 };
-const BOOLEAN_ATTRS = ["seconds", "date", "slider", "subview"];
+const BOOLEAN_ATTRS = ["seconds", "date", "slider", "header", "subview"];
 
 export interface CompileOptions {
   /** Used to validate icon="mdi:…" attributes. */

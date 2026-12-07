@@ -71,6 +71,12 @@ describe("valid dashboards", () => {
     expect(row?.type === "stack" && row.widgets.map((w) => w.if)).toEqual([[[{ entity: "light.a", attribute: null, op: "==", values: ["on"] }]], undefined]);
   });
 
+  it("compiles header=\"false\" on a card", () => {
+    const [hidden, shown] = compile(dash('<view><forecast entity="weather.x" header="false" /><forecast entity="weather.x" /></view>')).views[0].widgets;
+    expect(hidden).toMatchObject({ type: "forecast", header: false });
+    expect(shown).not.toHaveProperty("header");
+  });
+
   it("accepts custom themes", () => {
     const config = compile(dash('<theme name="mine" base="light" accent="#ff8800" /><view />', 'theme="mine"'));
     expect(config.theme).toBe("mine");
@@ -82,7 +88,7 @@ describe("errors", () => {
   // [what, source, message]. Each source is one line, so errors on widgets are on line 1.
   const cases: [string, string, string][] = [
     ["misspelled attribute", dash('<view title="A"><light entity="light.x" widht="2" /></view>'),
-      'test.html:1: <light> has no attribute "widht". Allowed: name, icon, width, height, if, entity, slider'],
+      'test.html:1: <light> has no attribute "widht". Allowed: name, icon, header, width, height, if, entity, slider'],
     ["bad time format", dash('<view />', 'time-format="12"'), 'test.html → <dashboard>: time-format must be 24h or 12h, not "12"'],
     ["bad condition", dash('<view title="A"><light entity="light.x" if="lock.door = open" /></view>'),
       'test.html:1: if="lock.door = open": unknown operator "=". Use ==, !=, <, >, <= or >='],

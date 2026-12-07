@@ -48,7 +48,7 @@ cp .env.example .env.local
    **Developer tools → States**. Without a `dashboard.html` the page shows every entity, with
    search.
 
-When you're happy with it, [build and deploy](#deployment).
+When you're happy with it, [build and serve it](#deployment).
 
 With [just](https://github.com/casey/just) installed, the common commands have shortcuts. Run
 `just` to list them:
@@ -67,7 +67,6 @@ With [just](https://github.com/casey/just) installed, the common commands have s
 | `just check` | Type-checks, runs the unit tests, builds, and checks that the old-browser bundle is plain ES5 and within its size budget. GitHub Actions runs the same check. |
 | `just preview` | Builds and serves `dist/`. Use this to test on old devices. |
 | `just site` | Builds the example dashboards as demos into `dist-site/` (the GitHub Pages site) and serves it. |
-| `just deploy [target]` | Builds and copies to Home Assistant (see [Deployment](#deployment)). |
 | `just clean` | Removes the build output. |
 
 Without just, use `npm run dev`, `npm run build`, `npm run lint`, `npm run typecheck`, `npm test`, `npm run test:e2e`, `npm run check` and `npm run preview`.
@@ -315,15 +314,8 @@ HA_DASHBOARD=hallway.html npm run build -- --outDir dist-hallway
 ## Deployment
 
 `npm run build` produces `dist/`, a folder of static files with relative paths. Serve it from any
-web server. The easiest place is Home Assistant itself:
-
-```sh
-just deploy root@homeassistant.local:/config/www/dashboard   # over SSH, needs rsync on both ends
-just deploy /mnt/homeassistant/config/www/dashboard          # or a mounted config share
-```
-
-Set `HA_DEPLOY=` in `.env.local` to make plain `just deploy` copy to that place. Without just:
-`npm run build`, then copy the contents of `dist/` there.
+web server and copy it there however you like (`rsync`, `scp`, a mounted share…). The easiest place
+is Home Assistant itself: copy the contents of `dist/` to `/config/www/dashboard/`.
 
 The page is then at `http://homeassistant.local:8123/local/dashboard/index.html`. If `www/`
 didn't exist before, restart Home Assistant once.

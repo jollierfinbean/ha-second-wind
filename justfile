@@ -1,5 +1,5 @@
 # Shortcuts for Second Wind. Run `just` to list them.
-# Settings (HA_TOKEN, HA_URL, HA_DASHBOARD, HA_DEPLOY) come from .env.local.
+# Settings (HA_TOKEN, HA_URL, HA_DASHBOARD) come from .env.local.
 
 set dotenv-load
 set dotenv-filename := ".env.local"
@@ -53,18 +53,6 @@ preview: build
 site:
     npm run site
     npx vite preview --outDir dist-site --host
-
-# Build and copy to Home Assistant: a local path or user@host:path (default: HA_DEPLOY)
-deploy target=env("HA_DEPLOY", ""): build
-    #!/usr/bin/env bash
-    set -euo pipefail
-    target={{ quote(target) }}
-    if [ -z "$target" ]; then
-      echo "Where to? Set HA_DEPLOY in .env.local or run: just deploy <path or user@host:path>" >&2
-      exit 1
-    fi
-    rsync -rt --delete dist/ "${target%/}/"
-    echo "Deployed to $target"
 
 # Remove build and test output
 clean:

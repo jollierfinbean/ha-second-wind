@@ -20,7 +20,6 @@ just e2e            # playwright (tests/e2e): built test dashboard vs. a fake HA
 just check          # typecheck + unit tests + build + check-es5 + check-size (what CI runs, after lint)
 just preview        # build, then serve dist/ on port 4173 (--host, for testing on real devices)
 just site           # examples as demos → dist-site/ (the GitHub Pages site), then serve it
-just deploy [dest]  # build + rsync dist/ to HA_DEPLOY or a given path/user@host:path
 ```
 
 To check a change, run `just lint`, `just check` and `just e2e` (CI runs all three; a pre-commit hook runs lint, typecheck and unit tests). Type errors and errors in `dashboard.html` (unknown tags or attributes, bad entity IDs, missing link targets) fail the build; dashboard errors come with a line number.
@@ -40,7 +39,6 @@ Settings come from `.env.local`, which git ignores:
 - `HA_TOKEN` is embedded in the bundle.
 - `HA_URL` overrides `server=` from the dashboard file.
 - `HA_DASHBOARD` picks the source file. The committed `dashboard.html` is a generic example; the owner's real dashboard is `home.html`, which git ignores and which may contain private names, so keep it out of commits.
-- `HA_DEPLOY` is the deploy target.
 
 **Pitfall:** `HA_URL` in `.env.local` points at the real Home Assistant. When you build against a test or mock server, set `HA_URL=...` explicitly on the command line, or the build will talk to the real server.
 

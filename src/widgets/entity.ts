@@ -47,6 +47,9 @@ export function lightSetup(f: Frame, cfg: Cfg<"light">, ctx: WidgetContext): Fil
 }
 
 export function buttonSetup(f: Frame, cfg: Cfg<"button">, ctx: WidgetContext) {
+  // A scene's or button's state is only the time it was last pressed; not worth a line on the card.
+  var domain = domainOf(cfg.entity);
+  if (domain === "scene" || domain === "button" || domain === "input_button") f.state.className = "state hidden";
   addButton(f, cfg.label || (domainOf(cfg.entity) === "scene" ? t("w.activate") : t("w.run")));
   clickable(f, function () { runAction(cfg, ctx); });
 }

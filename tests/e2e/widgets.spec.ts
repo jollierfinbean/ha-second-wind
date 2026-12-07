@@ -45,6 +45,8 @@ test("a toggle card toggles its switch", async ({ page, ha }) => {
 });
 
 test("buttons and actions call their services", async ({ page, ha }) => {
+  // The scene's state is just when it was last used, so the card does not show it.
+  await expect(card(page, "scene.evening").locator(".state")).toBeHidden();
   await card(page, "scene.evening").click();
   await page.locator(".card", { hasText: "All off" }).click();
   await expect.poll(() => ha.calls.length).toBe(2);
